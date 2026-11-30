@@ -2120,7 +2120,7 @@ function videoChunks(u,judul){ var r=u.slice(7), ix=r.lastIndexOf(':'), base=r.s
       .catch(function(){ dimuat=false; btn.classList.remove('loading'); btn.lastChild.textContent='Gagal memuat. Coba lagi'; }); }
   btn.onclick=muat; v.addEventListener('play',function(){ if(!v.src) { v.pause(); muat(); } });
   return h('div',{class:'stack',style:'gap:6px'},h('div',{class:'vwrap'},v,btn),h('span',{class:'sub2'},judul)); }
-function videoSlot(k,judul){ var u=ST.video(k)||VID_DEF[k]||'';
+function videoSlot(k,judul){ if((ST.cfg().ui||{}).hideVideo) return null; var u=ST.video(k)||VID_DEF[k]||'';
   if(u.indexOf('chunks:')===0) return videoChunks(u,judul);
   if(!u) return h('div',{class:'video',role:'img','aria-label':'Video belum tersedia'},h('div',null,h('div',{class:'mascot',style:'width:70px;margin:0 auto 8px;animation:none'},maskot('mv'+k)),h('b',null,judul),h('span',{class:'sub2'},'Video penjelasan & cara pakai · segera hadir')));
   var yt=u.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/), emb=yt?'https://www.youtube.com/embed/'+yt[1]:/\.(mp4|webm)(\?|$)/i.test(u)?null:u;
@@ -2135,7 +2135,7 @@ function vHome(){
       h('p',{class:'hero-desc'},'Kenali level kompetensimu, sepakati dengan atasan, lalu susun rencana pengembangan (Mini IDP atau IDP) yang terhubung ke CORE dan Learning Center.'),
       h('div',{class:'mascot-spot'},h('div',{class:'mascot'},maskot('mh')),h('div',{class:'bubble'},'Pilih pintu masuk Anda'))),
     h('div',{class:'wrap'},(function(){ var ui=ST.cfg().ui||{}, k=ui.hideKaryawan?['mgr','tm']:['emp','emx','mgr','tm']; return h('div',{class:'doors '+(k.length===2?'two':'four')},k.map(door)); })(),
-      h('div',{class:'card x homevid'},h('div',{class:'row between',style:'margin-bottom:12px'},h('div',null,h('span',{class:'eyebrow'},'Kenalan dulu'),h('h3',{style:'font-size:20px;margin-top:4px'},'Apa itu tools ini & cara memakainya')),h('span',{class:'chip blue'},ic('play'),'Video')),videoSlot('home','Video pengenalan Competency Hub AsiaGroup')),
+      (window.OFFLINE||(ST.cfg().ui||{}).hideVideo)?null:h('div',{class:'card x homevid'},h('div',{class:'row between',style:'margin-bottom:12px'},h('div',null,h('span',{class:'eyebrow'},'Kenalan dulu'),h('h3',{style:'font-size:20px;margin-top:4px'},'Apa itu tools ini & cara memakainya')),h('span',{class:'chip blue'},ic('play'),'Video')),videoSlot('home','Video pengenalan Competency Hub AsiaGroup')),
       h('p',{class:'foot'},'Competency Hub AsiaGroup · Talent Management · v'+VERSI))]; }
 function door(k){ var R=ROLES[k], judul={emp:'Karyawan Baru',emx:'Karyawan Existing',mgr:'User / Atasan',tm:'Talent Management'}[k];
   var ch=k==='tm'?svg(SCENE.tim()):h('span',{class:'char-in'},svg(SCENE.robot({emp:'baru',emx:'existing',mgr:'atasan'}[k])));
@@ -2151,11 +2151,11 @@ function door(k){ var R=ROLES[k], judul={emp:'Karyawan Baru',emx:'Karyawan Exist
 /* ---------- gerbang password ---------- */
 function masuk(k){ G.role=k; var R=ROLES[k];
   if(k==='tm'){ if(TM.unlocked()) return tampil('tm'); return gate(k); }
-  if(ST.isUnlocked(R.gate)) return tampil('intro'); gate(k); }
+  if(ST.isUnlocked(R.gate)) return (window.OFFLINE&&k==='mgr')?mulaiTna():tampil('intro'); gate(k); }
 function gate(k){ var R=ROLES[k], inp=h('input',{class:'input',type:'password',id:'gatePass',placeholder:'Password',autocomplete:'off',style:'text-align:center'}), err=h('div',{class:'sub2',id:'gateErr',style:'color:var(--bad);min-height:18px'}), tutup;
   function ok(){ var v=inp.value; if(!v.trim()){ err.textContent='Password belum diisi.'; return; } err.textContent='Memeriksa…';
     var p=k==='tm'?ST.checkAdmin(v).then(function(a){ if(!a) return {ok:false}; G.tmPass=v; return Promise.all([ST.adminInbox(v),ST.adminAuto(v)]).then(function(){ return {ok:true}; }); }):ST.unlock(R.gate,v);
-    p.then(function(r){ if(!r.ok){ err.textContent='Password salah.'; inp.select(); return; } tutup(); if(k==='tm'){ TM.setUnlocked(); tampil('tm'); } else tampil('intro'); })
+    p.then(function(r){ if(!r.ok){ err.textContent='Password salah.'; inp.select(); return; } tutup(); if(k==='tm'){ TM.setUnlocked(); tampil('tm'); } else if(window.OFFLINE&&k==='mgr') mulaiTna(); else tampil('intro'); })
      .catch(function(){ err.textContent='Browser ini belum mendukung pemeriksaan password.'; }); }
   inp.addEventListener('keydown',function(e){ if(e.key==='Enter') ok(); });
   tutup=modal('Masuk sebagai '+R.nama,[h('div',{style:'text-align:center'},h('div',{class:'mascot',style:'width:72px;margin:0 auto 6px;animation:none'},maskot('mg')),h('p',{class:'sub2'},k==='tm'?'Khusus tim Talent Management.':'Masukkan password yang diberikan oleh tim People Development.')),inp,err,
@@ -2189,7 +2189,7 @@ function menuMgr(prev){ return h('div',{class:'wrap',style:'margin-top:-80px;pos
     h('div',{class:'row',style:'margin-top:auto;gap:8px'},h('button',{class:'btn primary',id:'btn-menu-'+m.k,onclick:function(){ if(m.k==='tna') mulaiTna(); else mulaiSesi('mgr',m.k); }},'Mulai',ic('right')),
       h('button',{class:'btn ghost sm',id:'btn-contoh-'+m.k,onclick:function(){ if(m.k==='tna') mulaiTna(true); else mulaiContoh('mgr',m.k); }},ic('eye'),'Contoh + tutor'))); })),
   h('div',{class:'note',style:'margin-top:14px'},'Hanya atasan level Manager ke atas yang mengisi. Level 3 ke atas pada asesmen wajib didukung bukti (evidence) di CORE.'),
-  h('div',{class:'card x homevid',id:'vidAtasan',style:'margin-top:16px'},h('div',{class:'row between',style:'margin-bottom:12px'},h('div',null,h('span',{class:'eyebrow'},'Untuk Atasan / Manager'),h('h3',{style:'font-size:20px;margin-top:4px'},'Cara mengisi asesmen tim & TNA 2027')),h('span',{class:'chip blue'},ic('play'),'Video')),videoSlot('tna','Video panduan Atasan & TNA 2027'))); }
+  (ST.cfg().ui||{}).hideVideo?null:h('div',{class:'card x homevid',id:'vidAtasan',style:'margin-top:16px'},h('div',{class:'row between',style:'margin-bottom:12px'},h('div',null,h('span',{class:'eyebrow'},'Untuk Atasan / Manager'),h('h3',{style:'font-size:20px;margin-top:4px'},'Cara mengisi asesmen tim & TNA 2027')),h('span',{class:'chip blue'},ic('play'),'Video')),videoSlot('tna','Video panduan Atasan & TNA 2027'))); }
 function lanjutView(){ if(!S) return 'home'; if(S.role==='mgr'){ if(S.planDone) return 'mdone'; if(S.consDone) return 'plan'; if(S.mgrDone) return 'cons'; return S.emp?'mass':'mpick'; } if(S.selfDone) return 'selfdone'; return S.emp?'self':'id'; }
 function mulaiContoh(k,tp){ var emp={nik:'CONTOH-001',nama:'Rina Pratiwi',pid:'POS-CONTOH',judul:'Sales Supervisor Jatim 1 (contoh)',dept:'National Sales Jawa 1 INA',divisi:'Commercial INA',level:'Supervisor',entitas:'inafood',segmen:'Sales Area',doj:k==='emp'?addHari(-40):'2023-02-01'};
   var a={}; MD.compsFor(emp.level).forEach(function(c,ci){ a[c.code]=MD.statements(c.code).map(function(s,i){ return s.lv<=2?true:s.lv===3?(ci%3!==0&&i%2===0):false; }); });
@@ -3157,6 +3157,7 @@ function render(){ var app=document.getElementById('app'); app.textContent=''; i
   if(G.view==='menu') return add(app,[navAtas('Pilih peran'),vMenu()]);
   if(G.view==='preM') return add(app,[navAtas('Mode Manager'),vPreM()]);
   if(G.view==='dataM') return add(app,[navAtas('Data departemen'),vDataM()]);
+  if(G.view==='hubdata') return add(app,[navAtas('Data departemen & tim'),vDataM()]);
   if(G.view==='isiM') return renderM();
   if(G.view==='preT') return add(app,[navAtas('Mode TM'),vPreT()]);
   if(G.view==='tm') return renderT(); }
@@ -3220,7 +3221,7 @@ function vPreT(){ return h('main',{class:'page'},h('div',{class:'wrap mid'},
         pcard('btn-panduan-tm','book','Langkah TM','Ringkasan tugas TM dari swimlane.',panduanTM))),
     h('div',{class:'card x'},h('div',{class:'row'},h('div',{class:'grow'},h('h3',{style:'font-size:18px'},'Masuk Mode TM'),h('p',{class:'sub2'},'Data TM tersimpan di browser ini. Unduh arsip secara berkala.')),h('button',{class:'btn y lg',id:'btn-masuk-tm',onclick:function(){ mulaiTM(false); }},'Masuk',ic('right'))))));
 }
-function vDataM(){ var e=E(), src=DATA?clone(DATA):null;
+function vDataM(){ var e=E(), src=G.view==='hubdata'?(store('tna2027.hub.manual')?clone(store('tna2027.hub.manual')):null):(DATA?clone(DATA):null), HM=G.view==='hubdata';
   var st=src?{dept:src.dept,tim:src.tim,skor:src.skor||{}}:{dept:{id:uid('d'),nama:'',divisi:'',entitas:e.pt,pengisi:'',jabatanPengisi:'',versi:'1',tenggat:'',kontak:'',mandiri:true},tim:[{id:uid('p'),nama:'',jabatan:'',level:'Staff',atasan:'',jobdesc:'',catatan:''}],skor:{}};
   if(!st.dept.entitas) st.dept.entitas=e.pt;
   var box=h('div',{class:'wrap mid'}), err=h('div',{id:'data-err',style:'margin-top:10px'});
@@ -3241,12 +3242,13 @@ function vDataM(){ var e=E(), src=DATA?clone(DATA):null;
             h('label',{class:'f'},'Atasan langsung',inp(p,'atasan','mis. Talent Acquisition Supervisor'))),
           h('label',{class:'f',style:'margin-top:8px'},'Tugas utama / jobdesc',h('textarea',{class:'ta',rows:2,style:'min-height:60px',maxlength:400,placeholder:'mis. Mengelola proses rekrutmen staff dari sourcing sampai offering.',oninput:function(ev){ p.jobdesc=ev.target.value; }},p.jobdesc||''))); }))),
       err,
-      h('div',{class:'navb'},h('button',{class:'btn ghost',onclick:function(){ tampil('preM'); }},ic('left'),'Batal'),h('span',{class:'grow'}),h('button',{class:'btn primary lg',id:'btn-simpan-data',onclick:simpanData},'Simpan & lanjut',ic('right')))]); }
+      h('div',{class:'navb'},h('button',{class:'btn ghost',onclick:function(){ tampil(HM?'hubpre':'preM'); }},ic('left'),'Batal'),h('span',{class:'grow'}),h('button',{class:'btn primary lg',id:'btn-simpan-data',onclick:simpanData},'Simpan & lanjut',ic('right')))]); }
   function simpanData(){ var m=[]; if(String(st.dept.pengisi||'').trim().length<2) m.push('Nama pengisi'); if(String(st.dept.nama||'').trim().length<2) m.push('Departemen'); if(String(st.dept.divisi||'').trim().length<2) m.push('Divisi');
     var tim=st.tim.filter(function(p){ return String(p.nama||'').trim(); }); if(!tim.length) m.push('minimal satu anggota tim');
     tim.forEach(function(p,i){ if(!String(p.jabatan||'').trim()) m.push('posisi '+(p.nama||'orang '+(i+1))); });
     if(m.length){ err.textContent=''; add(err,h('div',{class:'nt'},h('b',null,'Belum lengkap: '),m.join(', ')+'.')); err.scrollIntoView({block:'center'}); return; }
     var o={app:'TNA2027',v:VERSI,contoh:false,dept:st.dept,tim:tim.map(function(p){ p.nama=p.nama.trim(); return p; }),skor:st.skor};
+    if(HM){ o.tim.forEach(function(p){ p.idpTr=p.idpTr||[]; }); o.dept.id=o.dept.id&&/^man-/.test(o.dept.id)?o.dept.id:'man-'+slug(o.dept.pengisi)+'-'+slug(o.dept.nama)+'-2027'; o.dept.mandiri=true; store('tna2027.hub.manual',o); toast('Data departemen & tim tersimpan.'); mulaiHub(o); return; }
     DATA=o; store('tna2027.v2.paket',o); setEnt(entOf(o.dept.entitas).k); toast('Data departemen tersimpan.'); tampil('preM'); }
   gambar(); return box; }
 function bukaPaket(){ pilihFile('.json,application/json',false,function(f){ var o=null; try{ o=JSON.parse(f[0].teks); }catch(e){}
@@ -3641,22 +3643,25 @@ function isiDariIdp(Mx,Dx){ var n=0; Dx.tim.forEach(function(p){ if(!p.idpTr||!p
 function mulaiHub(Dx){ HUBMODE=true; setEnt(entOf(Dx.dept.entitas).k); mulaiManager(Dx,false); if(isiDariIdp(M,Dx)){ simpanM(); renderM(); } }
 function vPreHub(){ var card=h('div',{class:'card x',id:'tnaHubCard'},h('p',{class:'sub2'},'Memuat data tim dari Competency Hub…')), L=null;
   function meNow(){ var m=null; try{ m=JSON.parse(ST.ss('th_me')||'null'); }catch(e){} if(!m||!L) return null; return L.filter(function(x){ return (m.k&&x.nik===m.k)||(m.p&&x.pid===m.p); })[0]||null; }
-  function pilihMe(){ card.textContent=''; var q=h('input',{class:'in',id:'tnaMe',placeholder:'Ketik nama atau NIK Anda…',autocomplete:'off'}), sug=h('div',{class:'list',style:'margin-top:8px'});
+  function kartuManual(utama){ var mn=store('tna2027.hub.manual');
+    if(mn) return h('div',{class:'nt b row between',id:'tnaManual',style:'margin-top:12px;gap:10px;flex-wrap:wrap'},h('span',null,h('b',null,'Data tim yang Anda isi sendiri: '),mn.dept.nama+' · '+mn.tim.length+' orang'),h('span',{class:'row',style:'gap:8px'},h('button',{class:'btn ghost sm',id:'btn-manual-ubah',onclick:function(){ tampil('hubdata'); }},ic('pencil'),'Ubah data tim'),h('button',{class:'btn primary sm',id:'btn-manual-lanjut',onclick:function(){ mulaiHub(mn); }},'Isi TNA',ic('right'))));
+    return h('div',{class:utama?'nt b':'sub2',id:'tnaManual',style:'margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between'},h('span',null,utama?'Daftar nama belum tersedia di perangkat ini. Isi data departemen dan anggota tim Anda sendiri; kompetensi dipilih saat mengisi.':'Nama atau tim Anda belum ada di daftar?'),h('button',{class:'btn '+(utama?'primary':'ghost')+' sm',id:'btn-manual',onclick:function(){ tampil('hubdata'); }},ic('users'),'Isi data tim sendiri')); }
+  function pilihMe(){ card.textContent=''; if(!L||!L.length){ add(card,[h('h3',{style:'font-size:18px'},'Data departemen & tim'),kartuManual(true)]); return; } var q=h('input',{class:'in',id:'tnaMe',placeholder:'Ketik nama atau NIK Anda…',autocomplete:'off'}), sug=h('div',{class:'list',style:'margin-top:8px'});
     q.addEventListener('input',function(){ var t=MD.nrm(q.value); sug.textContent=''; if(t.length<2) return; L.filter(function(d){ return MD.mgrUp(d.level)&&(MD.nrm(d.nama).indexOf(t)>=0||String(d.nik||'').indexOf(q.value.trim())===0); }).slice(0,6).forEach(function(d){ add(sug,h('button',{class:'li2 tnasug',onclick:function(){ ST.ss('th_me',JSON.stringify({n:d.nama,p:d.pid||'',k:d.nik})); gambar(); }},ava(d.nama,true),h('span',{class:'grow'},h('b',null,d.nama),h('div',{class:'sub2'},[d.judul,d.dept,d.level].filter(Boolean).join(' · '))))); }); });
-    add(card,[h('h3',{style:'font-size:18px'},'Siapa Anda?'),h('p',{class:'sub2',style:'margin:4px 0 10px'},'TNA diisi atasan level Manager ke atas. Ketik nama Anda; tim dan data asesmennya diambil otomatis dari Competency Hub.'),q,sug]); setTimeout(function(){ q.focus(); },50); }
+    add(card,[h('h3',{style:'font-size:18px'},'Siapa Anda?'),h('p',{class:'sub2',style:'margin:4px 0 10px'},'TNA diisi atasan level Manager ke atas. Ketik nama Anda; tim dan data asesmennya diambil otomatis dari Competency Hub.'),q,sug,kartuManual(false)]); setTimeout(function(){ q.focus(); },50); }
   function gambar(){ var me=meNow(); if(!me) return pilihMe(); card.textContent=''; var Dx=dataDariHub(me,L), n=Dx.tim.length, skor=Object.keys(Dx.skor).length, idp=Dx.tim.filter(function(p){ return p.idpTr&&p.idpTr.length; }).length, sv=store(mKey(Dx));
     add(card,[h('div',{class:'row nowrap',style:'gap:14px'},h('div',{class:'mascot',style:'width:64px;animation:none'},maskot('mm')),h('div',{class:'grow'},h('span',{class:'eyebrow'},[Dx.dept.nama,Dx.dept.divisi,Dx.dept.entitas].filter(Boolean).join(' · ')),h('h3',{style:'font-size:19px;margin-top:4px'},n?'Siap mengisi untuk '+n+' orang':'Tim Anda belum tercatat'),h('p',{class:'sub2'},me.nama+' · '+(me.judul||'')+' · ',h('button',{class:'linkbtn',id:'btn-tna-ganti',onclick:function(){ ST.ss('th_me',''); pilihMe(); }},'bukan Anda?')))),
       n?h('div',{class:'picks',style:'margin-top:12px'},Dx.tim.map(function(p){ return h('span',{class:'pick',style:'cursor:default'},p.nama+(Dx.skor[p.id]?' · skor ✓':'')+(p.idpTr&&p.idpTr.length?' · IDP ✓':'')); })):h('div',{class:'nt row between',style:'margin-top:12px;gap:10px;flex-wrap:wrap'},h('span',null,'Susun dulu daftar tim Anda. Setelah dikirim, Anda langsung kembali ke sini untuk mengisi TNA.'),h('button',{class:'btn primary sm',type:'button',id:'btn-tna-susun',onclick:function(){ ST.ss('cektim_dari','tna'); mulaiSesi('mgr','existing'); }},ic('users'),'Susun tim saya sekarang')),
       n?h('p',{class:'sub2',style:'margin-top:10px'},skor+' orang punya skor asesmen (jadi catatan TM) · '+idp+' orang punya training dari IDP (tinggal dikonfirmasi) · sekitar '+(5+2*n)+' menit · tersimpan otomatis.'):null,
       sv&&sv.kirim?h('div',{class:'nt b',style:'margin-top:10px'},'TNA sudah dikirim '+new Date(sv.kirim.at).toLocaleString('id-ID')+'. Buka lagi untuk mengubah dan mengirim ulang.'):null,
-      n?h('div',{class:'row',style:'margin-top:14px'},h('button',{class:'btn y lg',id:'btn-isi',onclick:function(){ mulaiHub(Dx); }},sv?'Lanjutkan pengisian':'Mulai isi TNA',ic('right'))):null]); }
-  muatHub().then(function(x){ L=x; gambar(); }).catch(function(){ card.textContent=''; add(card,h('div',{class:'nt'},'Daftar nama belum bisa dimuat. Periksa koneksi lalu coba lagi.')); });
+      n?h('div',{class:'row',style:'margin-top:14px'},h('button',{class:'btn y lg',id:'btn-isi',onclick:function(){ mulaiHub(Dx); }},sv?'Lanjutkan pengisian':'Mulai isi TNA',ic('right'))):null,n?null:kartuManual(false)]); }
+  muatHub().then(function(x){ L=x||[]; gambar(); }).catch(function(){ L=[]; pilihMe(); });
   return h('main',{class:'page'},h('div',{class:'wrap mid'},
-    h('div',{class:'pagehead'},h('div',null,h('span',{class:'eyebrow'},'Training Need Analysis (TNA) Departemen'),h('h1',null,'Kebutuhan pengembangan tim 2027'),h('p',null,'Satu sesi untuk seluruh tim. Data tim, skor asesmen, dan training dari IDP sudah terisi dari Competency Hub.'))),
-    h('div',{class:'prep'},h('div',{class:'stack'},videoSlot('Apa itu TNA dan cara mengisinya')),
+    h('div',{class:'pagehead'},h('div',null,h('span',{class:'eyebrow'},'Training Need Analysis (TNA) Departemen'),h('h1',null,'Kebutuhan pengembangan tim 2027'),h('p',null,(window.OFF&&OFF.peran&&OFF.peran()==='mandiri')?'Satu sesi untuk seluruh tim. Isi data departemen dan anggota tim Anda, lalu pilih kebutuhan pengembangan tiap orang.':'Satu sesi untuk seluruh tim. Data tim, skor asesmen, dan training dari IDP sudah terisi dari Competency Hub.'))),
+    (function(v){ return v?h('div',{class:'prep'},h('div',{class:'stack'},v),
       h('div',{class:'stack'},pcard('btn-tur','play','Contoh pengisian (1 menit)','Dipandu langkah demi langkah pada data contoh.',function(){ turManager(); }),
         pcard('btn-terisi','eye','Contoh yang sudah terisi','Lihat hasil akhir satu departemen sebelum dikirim.',function(){ contohTerisiM(); }),
-        pcard('btn-panduan','book','Panduan singkat','Langkah, pilihan bantuan, dan pertanyaan umum.',panduan))),card)); }
+        pcard('btn-panduan','book','Panduan singkat','Langkah, pilihan bantuan, dan pertanyaan umum.',panduan))):h('div',{class:'grid3'},pcard('btn-tur','play','Contoh pengisian (1 menit)','Dipandu langkah demi langkah pada data contoh.',function(){ turManager(); }),pcard('btn-terisi','eye','Contoh yang sudah terisi','Lihat hasil akhir satu departemen sebelum dikirim.',function(){ contohTerisiM(); }),pcard('btn-panduan','book','Panduan singkat','Langkah, pilihan bantuan, dan pertanyaan umum.',panduan)); })(videoSlot('Apa itu TNA dan cara mengisinya')),card)); }
 /* TM: tampil di dalam Talent Hub */
 function tmHub(root,ctx){ ROOT=root; HUBCTX=ctx; TDEMO=false; var lok=store(TK), hb=ctx.T;
   T=(hb&&(!lok||String(hb._at||'')>String(lok._at||'')))?clone(hb):(lok||blankT());
@@ -4109,6 +4114,11 @@ var TM = (function(){
         card('doc','Jobdesk per posisi','Satu baris per tanggung jawab, dengan kolom kode/nama posisi.',impJobdesk,'imp-jd'),
         card('list','IPM / KPI massal','Tabel KPI per posisi atau per NIK. Untuk satu file IPM/EPC, upload dari halaman karyawan.',impIpm,'imp-ipm'),
         card('copy','Kode cadangan','Tempel kode dari karyawan/atasan (versi baru maupun lama).',impKode,'imp-kode'))); }
+  var WIZ_EX={nik:['100234','100567'],nama:['Rina Pratiwi','Budi Santoso'],dept:['National Sales Jawa 1','National Sales Jawa 1'],divisi:['Commercial','Commercial'],level:['Supervisor','Staff'],lvl:['Supervisor','Staff'],pid:['POS-0101','POS-0102'],ats:['POS-0100','POS-0101'],tgl:['2026-03-15','2026-04-02'],doj:['2023-02-01','2026-08-11'],jam:['4','8'],peny:['Internal Training','Sales Development Program'],nilai:['Lulus · 85','Lulus · 90'],jd:['Menyusun rencana kunjungan toko mingguan','Membuat laporan penjualan harian'],kpi:['Penjualan Bersih (Sell IN)','Outlet Aktif'],target:['100%','95%'],uom:['%','%'],bobot:['40','20'],pol:['Maximize','Maximize'],jenis:['10','70'],entitas:['PT Asiatop','PT Asiatop'],segmen:['Sales Area','Sales Area'],status:['Aktif','Aktif'],email:['rina@asiatop.co.id','budi@asiatop.co.id']};
+  function wizHead(f){ return String(f.label||f.k).replace(/\s*\(.*$/,''); }
+  function wizContoh(f,r){ if(f.k==='judul') return /training/i.test(f.label)?['Excel Lanjutan untuk Laporan','Coaching for Performance'][r]:['Sales Supervisor Jatim 1','Sales Admin Jatim'][r]; var e=WIZ_EX[f.k]; return e?e[r]:(r?'':'contoh'); }
+  function unduhTpl(o){ var nm='Template_'+String(o.title||'Import').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'')+'.xlsx';
+    unduhXlsx(nm,[{name:'Data',rows:[o.fields.map(wizHead)].concat([0,1].map(function(r){ return o.fields.map(function(f){ return wizContoh(f,r); }); }))},{name:'Petunjuk',rows:[['Petunjuk pengisian'],[o.title||''],[o.desc||''],[''],['Kolom','Keterangan','Wajib?']].concat(o.fields.map(function(f){ return [wizHead(f),f.label||f.k,f.req?'Ya':'']; })).concat([[''],['Hapus 2 baris contoh di sheet Data sebelum mengimpor. Satu baris = satu data.']])}]).then(function(){ toast('Template diunduh: '+nm); }).catch(function(e){ toast(e.message,true); }); }
   function wizard(o){ var tutup, box=h('div',{class:'stack'}), st2={wb:null,sheet:null,hr:0,map:{}};
     function syn(f,cell){ var c=MD.nrm(cell); return c&&f.syn.some(function(r){ return r.test(c); }); }
     function detect(){ var best={s:-1}; st2.wb.SheetNames.forEach(function(n){ var A=XLSX.utils.sheet_to_json(st2.wb.Sheets[n],{header:1,raw:true,defval:''}); for(var i=0;i<Math.min(25,A.length);i++){ var sc=o.fields.filter(function(f){ return (A[i]||[]).some(function(c){ return syn(f,c); }); }).length; if(sc>best.s) best={s:sc,n:n,i:i}; } });
@@ -4116,7 +4126,10 @@ var TM = (function(){
     function aoa(){ return XLSX.utils.sheet_to_json(st2.wb.Sheets[st2.sheet],{header:1,raw:true,defval:''}); }
     function guessMap(){ var hdr=aoa()[st2.hr]||[]; st2.map={}; o.fields.forEach(function(f){ var j=hdr.findIndex(function(c){ return syn(f,c); }); st2.map[f.k]=j; }); }
     function rows(){ var A=aoa(), out=[]; for(var i=st2.hr+1;i<A.length;i++){ var r={}, any=false; o.fields.forEach(function(f){ var j=st2.map[f.k]; var v=j>=0?A[i][j]:''; if(v instanceof Date) v=v.toISOString().slice(0,10); if(typeof v==='number'&&f.date&&v>20000&&v<80000) v=new Date(Math.round((v-25569)*864e5)).toISOString().slice(0,10); r[f.k]=typeof v==='string'?v.trim():v; if(v!==''&&v!=null) any=true; }); if(any) out.push(r); } return out; }
-    function gambar(){ box.textContent=''; if(!st2.wb){ add(box,h('p',{class:'sub2'},o.desc||''),h('button',{class:'btn primary',id:'wiz-file',onclick:pilih},ic('up'),'Pilih file Excel / CSV')); return; }
+    function gambar(){ box.textContent=''; if(!st2.wb){ add(box,h('p',{class:'sub2'},o.desc||''),
+        h('div',{class:'wiztpl'},h('b',null,'Format kolom yang dibaca'),h('div',{class:'tblwrap'},h('table',{class:'tbl'},h('thead',null,h('tr',null,o.fields.map(function(f){ return h('th',null,wizHead(f)+(f.req?' *':'')); }))),h('tbody',null,[0,1].map(function(r){ return h('tr',null,o.fields.map(function(f){ return h('td',null,wizContoh(f,r)); })); })))),
+          h('p',{class:'hint'},'Nama kolom boleh berbeda; tools menebak kolom dan Anda bisa mencocokkan ulang. * wajib diisi. Satu baris = satu data.')),
+        h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},h('button',{class:'btn primary',id:'wiz-file',onclick:pilih},ic('up'),'Pilih file Excel / CSV'),h('button',{class:'btn ghost',id:'wiz-tpl',onclick:function(){ unduhTpl(o); }},ic('down'),'Unduh contoh template'))); return; }
       var A=aoa(), hdr=A[st2.hr]||[];
       add(box,h('div',{class:'grid2'},h('div',{class:'field'},h('label',null,'Sheet'),sel_(st2.wb.SheetNames,st2.sheet,function(v){ st2.sheet=v; st2.hr=0; guessMap(); gambar(); })),h('div',{class:'field'},h('label',null,'Baris judul kolom'),h('input',{class:'input',type:'number',min:1,value:st2.hr+1,onchange:function(e){ st2.hr=Math.max(0,(+e.target.value||1)-1); guessMap(); gambar(); }}))),
         h('div',{class:'grid3'},o.fields.map(function(f){ return h('div',{class:'field'},h('label',null,f.label+(f.req?' *':'')),h('select',{class:'select','data-f':f.k,onchange:function(e){ st2.map[f.k]=+e.target.value; gambar(); }},h('option',{value:-1},'– tidak ada –'),hdr.map(function(c,j){ return h('option',{value:j,selected:st2.map[f.k]===j?true:null},String(c||'(kolom '+(j+1)+')').slice(0,40)); }))); })));
@@ -4172,8 +4185,14 @@ var TM = (function(){
   /* ---------- Pengaturan ---------- */
   var SET_SEC=[['akses','Penyimpanan & akses','shield'],['library','Library kompetensi','book'],['level','Daftar level & target','list'],['teknis','Kompetensi teknis','work'],['lms','Peserta LMS','users'],['backup','Backup & pulihkan','down']];
   function vSet(){ var sec=st.setSec||'akses', ctx={rer:rer,H:H,save:save,depts:H()?((H().master&&H().master.dept)||[]).map(function(x){ return x.nama; }):[]};
-    var body=sec==='akses'?vSetAkses():!H()&&sec!=='library'&&sec!=='level'&&sec!=='teknis'?h('div',{class:'note'},'Hubungkan database dulu di Penyimpanan & akses.'):({library:setLibrary,level:setLevel,teknis:setTeknis,lms:setLms,backup:setBackup})[sec](ctx);
-    return h('div',{class:'setwrap'},h('aside',{class:'setnav'},h('span',{class:'eyebrow'},'Pengaturan'),SET_SEC.map(function(t){ return h('button',{class:sec===t[0]?'on':'',id:'setnav-'+t[0],onclick:function(){ st.setSec=t[0]; rer(); }},ic(t[2]),t[1]); })),h('div',{class:'setbody'},body)); }
+    if(window.OFFLINE&&sec==='lms') sec='akses';
+    var body=sec==='akses'?(window.OFFLINE?h('div',{class:'stack'},h('div',{class:'pagehead'},h('span',{class:'eyebrow'},'Pengaturan'),h('h1',null,'Tampilan')),kartuTampil(),h('p',{class:'sub2'},'Versi offline: data tersimpan di browser perangkat ini. Backup, paket untuk atasan, dan impor hasil ada di tombol Offline (kiri bawah).')):vSetAkses()):!H()&&sec!=='library'&&sec!=='level'&&sec!=='teknis'?h('div',{class:'note'},'Hubungkan database dulu di Penyimpanan & akses.'):({library:setLibrary,level:setLevel,teknis:setTeknis,lms:setLms,backup:setBackup})[sec](ctx);
+    return h('div',{class:'setwrap'},h('aside',{class:'setnav'},h('span',{class:'eyebrow'},'Pengaturan'),SET_SEC.filter(function(t){ return !(window.OFFLINE&&t[0]==='lms'); }).map(function(t){ if(window.OFFLINE&&t[0]==='akses') t=['akses','Tampilan',t[2]]; return h('button',{class:sec===t[0]?'on':'',id:'setnav-'+t[0],onclick:function(){ st.setSec=t[0]; rer(); }},ic(t[2]),t[1]); })),h('div',{class:'setbody'},body)); }
+  function kartuTampil(){ var c=ST.cfg(), ui=JSON.parse(JSON.stringify(c.ui||{}));
+    function sw(id,key,label,on,off){ return h('label',{class:'switch',style:'margin-top:10px;display:flex'},h('input',{type:'checkbox',id:id,checked:!!ui[key],onchange:function(e){ ui[key]=e.target.checked; ST.saveCfg(function(C){ var u=Object.assign({},C.ui||{}); u[key]=ui[key]; C.ui=u; }).then(function(){ toast(ui[key]?on:off); }).catch(function(er){ toast(er.message,true); }); }}),h('span',{class:'sw'}),label); }
+    return h('div',{class:'card x',id:'setPintu'},h('h3',{class:'sec-h'},'Tampilan pintu masuk & video'),h('p',{class:'sub2'},'Sembunyikan pintu Karyawan Baru & Karyawan Existing bila asesmen diri belum dibuka untuk karyawan. Video penjelasan juga bisa disembunyikan di semua halaman.'),
+      sw('cb-hide-kary','hideKaryawan','Sembunyikan pintu Karyawan (hanya User & Talent Management)','Pintu karyawan disembunyikan.','Pintu karyawan ditampilkan lagi.'),
+      sw('cb-hide-video','hideVideo','Sembunyikan video penjelasan (halaman utama, menu atasan, TNA)','Video disembunyikan.','Video ditampilkan lagi.')); }
   function vSetAkses(){ var c=ST.cfg(), dr=ST.dataRepo(), ib=ST.inboxRepo(), V=JSON.parse(JSON.stringify(c.video||{})), o={tok:'',owner:dr.owner,repo:dr.repo,path:dr.path}, a={tok:'',owner:(ib&&ib.owner)||'trainingasiatop',repo:(ib&&ib.repo)||'tcinbox',pe:'',pm:'',pa:''}, res1=h('div',{class:'sub2'}), res2=h('div',{class:'sub2'});
     function f(l,obj,k,type,ph){ return h('div',{class:'field'},h('label',null,l),h('input',{class:'input',type:type||'text',value:obj[k]||'',placeholder:ph||'',oninput:function(e){ obj[k]=e.target.value; }})); }
     return h('div',{class:'stack'},h('div',{class:'pagehead'},h('span',{class:'eyebrow'},'Pengaturan'),h('h1',null,'Penyimpanan, akses, & video')),
@@ -4204,9 +4223,7 @@ var TM = (function(){
             .then(function(){ ST.setInboxAdminTok(a.tok); res2.innerHTML='<span style="color:var(--good)">✓ Akses aktif. Karyawan: <b>'+esc(a.pe)+'</b> · Atasan: <b>'+esc(a.pm)+'</b>.</span>'; if(H()) ST.writeDir(MD.buildDir(H())).catch(function(){}); })
             .catch(function(e){ res2.innerHTML='<span style="color:var(--bad)">'+esc(e.message)+'</span>'; }); }},'Simpan akses'),
           h('button',{class:'btn ghost',onclick:function(){ if(!H()) return; ST.writeDir(MD.buildDir(H())).then(function(ok){ toast(ok?'Direktori nama diperbarui.':'Kotak masuk belum aktif.',!ok); }).catch(function(e){ toast(e.message,true); }); }},'Perbarui daftar nama')),res2),
-      (function(){ var ui=JSON.parse(JSON.stringify(c.ui||{}));
-        return h('div',{class:'card x',id:'setPintu'},h('h3',{class:'sec-h'},'Tampilan pintu masuk'),h('p',{class:'sub2'},'Sembunyikan pintu Karyawan Baru & Karyawan Existing bila asesmen diri belum dibuka untuk karyawan. Halaman utama hanya menampilkan User / Atasan dan Talent Management.'),
-          h('label',{class:'switch',style:'margin-top:10px'},h('input',{type:'checkbox',id:'cb-hide-kary',checked:!!ui.hideKaryawan,onchange:function(e){ ui.hideKaryawan=e.target.checked; ST.saveCfg(function(C){ C.ui=Object.assign({},C.ui||{},{hideKaryawan:ui.hideKaryawan}); }).then(function(){ toast(ui.hideKaryawan?'Pintu karyawan disembunyikan.':'Pintu karyawan ditampilkan lagi.'); }).catch(function(er){ toast(er.message,true); }); }}),h('span',{class:'sw'}),'Sembunyikan pintu Karyawan (hanya User & Talent Management)')); })(),
+      kartuTampil(),
       h('div',{class:'card x'},h('h3',{class:'sec-h'},'3. Video penjelasan'),h('p',{class:'sub2'},'Dua video: umum di halaman utama, dan khusus Atasan/TNA di menu atasan & halaman TNA. Tempel link YouTube, Microsoft Stream/SharePoint (link embed), atau file .mp4. Kosongkan bila belum ada.'),
         h('div',{class:'grid2',style:'margin-top:10px'},f('Video umum (halaman utama)',V,'home'),f('Video Atasan & TNA',V,'tna')),h('p',{class:'hint'},'Kosong = pakai video bawaan (video/competency-hub.mp4 dan video/tna-2027.mp4).'),
         h('div',{class:'row',style:'margin-top:10px'},h('button',{class:'btn primary',id:'btn-vid-save',onclick:function(){ ST.saveCfg(function(C){ C.video=V; }).then(function(){ toast('Video disimpan.'); }).catch(function(e){ toast(e.message,true); }); }},'Simpan video'))),
