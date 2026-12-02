@@ -1122,6 +1122,10 @@ details.grp+details.grp{margin-top:0}
 .chip.svj-atasan{background:#E8F0FF;color:#1D4ED8}.chip.svj-pemegang{background:#E9F8EF;color:#15803D}.chip.svj-judul{background:#FFF4E0;color:#B45309}.chip.svj-baru{background:#F3E8FF;color:#7E22CE}.chip.svj-cek{background:#FDECEC;color:#B91C1C}
 @media (max-width:760px){.svrow{grid-template-columns:1fr}.svrow .sva{justify-content:flex-start}}
 .svdept .svcar{font-size:16px;opacity:.6}
+.chip.svj-rangkap{background:#E0F2FE;color:#0369A1}
+.vcard .vact{display:block;color:#B45309;font-weight:600}.vnode.dir .vcard .vact,.vnode.md .vcard .vact,.vnode.dh .vcard .vact{color:#FDE68A}
+.vnode.vac .vcard .vact{color:#B45309!important}
+.chip.svj-acting{background:#FEF3C7;color:#92400E}
 
 </style>
 </head>
@@ -1976,18 +1980,27 @@ var MD = (function(){
   function newPosId(H){ var m=0; (H.pos||[]).forEach(function(p){ var x=+String(p.id).replace(/\D/g,''); if(x>m) m=x; }); return 'POS-'+String(m+1).padStart(4,'0'); }
   function ensurePerson(H,o){ var p=findPerson(H,o.nik,o.nama); if(p) return p; var nik=o.nik||('TMP-'+Math.random().toString(36).slice(2,8).toUpperCase());
     p=H.people[nik]={nik:nik,nama:o.nama||'(tanpa nama)',pos:o.pid||null,status:'aktif',doj:o.doj||'',asesmen:[],idp:[],coach:[],training:[],tanpaPosisi:!o.pid}; return p; }
-  function vacate(H,pid,alasan,tgl){ var p=posById(H,pid); if(!p||!p.holder) return; var per=H.people[p.holder.nik];
-    p.riwayat=p.riwayat||[]; p.riwayat.push({nik:p.holder.nik,nama:p.holder.nama,dari:p.holder.dari||'',sampai:tgl||new Date().toISOString().slice(0,10),alasan:alasan||'Resign'});
-    if(per){ per.pos=null; if(/resign|keluar|berhenti/i.test(alasan||'Resign')) per.status='resign'; } p.holder=null; }
-  function assign(H,pid,per,tgl){ var p=posById(H,pid); if(!p) return; if(p.holder&&p.holder.nik!==per.nik) vacate(H,pid,'Digantikan',tgl);
-    if(per.pos&&per.pos!==pid){ var old=posById(H,per.pos); if(old&&old.holder&&old.holder.nik===per.nik) vacate(H,old.id,'Mutasi/Promosi',tgl); }
-    p.holder={nik:per.nik,nama:per.nama,dari:tgl||new Date().toISOString().slice(0,10)}; per.pos=pid; per.status='aktif'; per.tanpaPosisi=false; }
+  function vacate(H,pid,alasan,tgl){ var p=posById(H,pid); if(!p||!p.holder) return; var per=H.people[p.holder.nik], keluar=/resign|keluar|berhenti/i.test(alasan||'Resign');
+    p.riwayat=p.riwayat||[]; p.riwayat.push({nik:p.holder.nik,nama:p.holder.nama,dari:p.holder.dari||'',sampai:tgl||new Date().toISOString().slice(0,10),alasan:alasan||'Resign'}); p.holder=null;
+    if(!per) return; per.posLain=(per.posLain||[]).filter(function(x){ return x!==pid; });
+    if(keluar){ per.posLain.slice().forEach(function(x){ var q=posById(H,x); if(q&&q.holder&&q.holder.nik===per.nik) vacate(H,x,alasan,tgl); }); per.posLain=[]; per.pos=per.pos===pid?null:per.pos; if(per.pos){ var q0=posById(H,per.pos); if(q0&&q0.holder&&q0.holder.nik===per.nik) vacate(H,per.pos,alasan,tgl); } per.pos=null; per.status='resign'; delete per.acting; return; }
+    if(per.pos===pid){ per.pos=null; var nx=per.posLain.shift(); if(nx){ per.pos=nx; var q1=posById(H,nx); if(q1&&q1.holder) delete q1.holder.rangkap; } } }
+  function setActing(H,nik,pid,tgl){ var per=H.people[nik]; if(!per) throw new Error('Orang '+nik+' tidak ada'); if(!pid){ delete per.acting; return; } if(!posById(H,pid)) throw new Error('Posisi '+pid+' tidak ada'); per.acting={pos:pid,dari:tgl||new Date().toISOString().slice(0,10)}; }
+  function actingDi(H,pid){ return Object.keys(H.people).map(function(k){ return H.people[k]; }).filter(function(x){ return x.acting&&x.acting.pos===pid&&x.status!=='resign'; }); }
+  function stripActing(j){ return String(j||'').replace(/\(?\b(acting|pjs|plt|pj\.?|ad interim)\b\)?\.?/ig,' ').replace(/\s+/g,' ').trim(); }
+  function adaActing(s){ return /\b(acting|pjs|plt|ad interim)\b/i.test(String(s||'')); }
+  function posOrang(H,per){ return per?[per.pos].concat(per.posLain||[]).filter(Boolean).map(function(x){ return posById(H,x); }).filter(Boolean):[]; }
+  function assign(H,pid,per,tgl,rangkap){ var p=posById(H,pid); if(!p) return; if(p.holder&&p.holder.nik===per.nik) return; if(p.holder) vacate(H,pid,'Digantikan',tgl);
+    var d=tgl||new Date().toISOString().slice(0,10), punya=per.pos&&per.pos!==pid&&(function(){ var o=posById(H,per.pos); return o&&o.holder&&o.holder.nik===per.nik; })();
+    if(rangkap&&punya){ per.posLain=(per.posLain||[]).filter(function(x){ return x!==pid; }); per.posLain.push(pid); p.holder={nik:per.nik,nama:per.nama,dari:d,rangkap:true}; per.status='aktif'; if(per.acting&&per.acting.pos===pid) delete per.acting; return; }
+    if(punya) vacate(H,per.pos,'Mutasi/Promosi',tgl); per.posLain=(per.posLain||[]).filter(function(x){ return x!==pid; });
+    p.holder={nik:per.nik,nama:per.nama,dari:d}; per.pos=pid; per.status='aktif'; per.tanpaPosisi=false; if(per.acting&&per.acting.pos===pid) delete per.acting; }
   function logH(H,t){ H.log=H.log||[]; H.log.unshift({at:new Date().toISOString(),t:t}); if(H.log.length>300) H.log.length=300; }
 
   /* --- direktori untuk karyawan & atasan (tanpa nilai detail / IPM) --- */
-  function buildDir(H){ var out=[]; (H.pos||[]).forEach(function(p){ var per=personOfPos(H,p); if(!per) return; var r=dirRow(p,per), pn=penilaiOf(H,p); if(pn){ r.pn=pn.id; r.pnN=pn.holder?pn.holder.nama:'Vacant'; r.pnJ=pn.judul; } out.push(r); });
+  function buildDir(H){ var out=[]; (H.pos||[]).forEach(function(p){ var per=personOfPos(H,p); if(!per) return; var r=dirRow(p,per), pn=penilaiOf(H,p); if(p.holder.rangkap) r.rk=1; if(pn){ r.pn=pn.id; r.pnN=pn.holder?pn.holder.nama:'Vacant'; r.pnJ=pn.judul; } out.push(r); });
     Object.keys(H.people).forEach(function(k){ var per=H.people[k]; if(!per.pos&&per.status!=='resign'&&per.asesmen&&per.asesmen.length) out.push(dirRow(null,per)); });
-    return out.sort(function(a,b){ return a.nama.localeCompare(b.nama); }); }
+    return out.sort(function(a,b){ return a.nama.localeCompare(b.nama)||(a.rk||0)-(b.rk||0); }); }
   function dirRow(p,per){ var a=(per.asesmen||[]).filter(function(x){return !x.legacy;}).slice(-1)[0];
     return {pid:p?p.id:null,nik:per.nik,nama:per.nama,judul:p?p.judul:(per.judulLama||''),dept:p?p.dept:(per.deptLama||''),divisi:p?p.divisi:'',level:p?p.level:(per.levelLama||'Staff'),entitas:p?p.entitas:'asiatop',segmen:p?p.segmen:'',doj:per.doj||'',ats:p?(p.atasan||''):'',
       as:a?{id:a.id,tipe:a.tipe,at:a.at,self:a.self?{a:a.self.a,s:a.self.s}:null,mgr:!!a.mgr,ms:a.mgr&&a.mgr.s||null,oleh:a.mgr&&a.mgr.oleh||'',final:a.final||null,plan:(function(){ var x=(per.idp||[]).filter(function(i){ return i.asId===a.id; })[0]; return x?{jenis:x.jenis,status:x.status||''}:null; })()}:null,
@@ -2129,7 +2142,7 @@ var MD = (function(){
     logH(H,'Sinkron tarikan absen: '+n+' perubahan'); return n; }
 
   return {prioGap:prioGap,applyTim:applyTim,revertTim:revertTim,mgrUp:mgrUp,penilaiOf:penilaiOf,applyStruktur:applyStruktur,isBOD:isBOD,atasanOf:atasanOf,bawahan:bawahan,rantai:rantai,timSemua:timSemua,setAtasan:setAtasan,cariPos:cariPos,refId:refId,statements:statements,compsFor:compsFor,score:score,answered:answered,status:status,gapRows:gapRows,devFor:devFor,blankMini:blankMini,blankIdp:blankIdp,newTarget:newTarget,qualityGate:qualityGate,jam:jam,addMonths:addMonths,addDays:addDays,
-    blankHub:blankHub,nrm:nrm,posById:posById,personOfPos:personOfPos,findPerson:findPerson,ensurePerson:ensurePerson,vacate:vacate,assign:assign,newPosId:newPosId,createPos:createPos,deptInfo:deptInfo,ensureDept:ensureDept,logH:logH,
+    blankHub:blankHub,posOrang:posOrang,setActing:setActing,actingDi:actingDi,stripActing:stripActing,adaActing:adaActing,nrm:nrm,posById:posById,personOfPos:personOfPos,findPerson:findPerson,ensurePerson:ensurePerson,vacate:vacate,assign:assign,newPosId:newPosId,createPos:createPos,deptInfo:deptInfo,ensureDept:ensureDept,logH:logH,
     buildDir:buildDir,applyItem:applyItem,applyLegacyRecord:applyLegacyRecord,planSync:planSync,applySync:applySync,guessLevel:guessLevel,guessSeg:guessSeg,parseEnt:parseEnt,tcase:tcase,excluded:excluded};
 })();
 
@@ -3917,9 +3930,11 @@ var TM = (function(){
     if(p){ var o={judul:p.judul,dept:p.dept,divisi:p.divisi,entitas:p.entitas,segmen:p.segmen,level:p.level,atasan:p.atasan||''};
       add(box,h('div',{class:'card x'},h('h3',{class:'sec-h'},'Posisi'),posForm(o),atasanField(D,p,o),h('div',{class:'row',style:'margin-top:12px'},h('button',{class:'btn primary',id:'btn-save-pos',onclick:function(){ save(function(X){ var q=MD.posById(X,p.id); var at_=o.atasan; delete o.atasan; Object.assign(q,o); o.atasan=at_; MD.setAtasan(X,q.id,MD.refId(X,at_)); q.levelCek=false; MD.ensureDept(X,q); if(q.holder&&X.people[q.holder.nik]) X.people[q.holder.nik].nama=q.holder.nama; MD.logH(X,'Ubah posisi '+q.id); },'Ubah posisi '+p.id); }},'Simpan posisi'),
           p.levelCek?h('span',{class:'chip warn'},'Level ditebak otomatis, simpan untuk menandai sudah dicek'):null)));
-      add(box,h('div',{class:'card x'},h('h3',{class:'sec-h'},'Pemegang posisi'),p.holder?h('div',{class:'stack'},h('p',null,h('b',null,p.holder.nama),' · NIK ',h('span',{class:'mono'},p.holder.nik),' · sejak ',fmtTgl(p.holder.dari)),
+      add(box,h('div',{class:'card x'},h('h3',{class:'sec-h'},'Pemegang posisi'),p.holder?h('div',{class:'stack'},h('p',null,h('b',null,p.holder.nama),' · NIK ',h('span',{class:'mono'},p.holder.nik),' · sejak ',fmtTgl(p.holder.dari),p.holder.rangkap?h('span',{class:'chip warn',style:'margin-left:8px'},'Rangkap jabatan'):null),
+            (function(){ var pr=D2p(p); var L=MD.posOrang(H(),pr).filter(function(q){ return q.id!==p.id; }); return L.length?h('p',{class:'sub2'},'Juga memegang: '+L.map(function(q){ return q.judul+' ('+q.id+')'; }).join(', ')):null; })(),
+            actingInfo(p),
             h('div',{class:'row'},h('button',{class:'btn danger',id:'btn-vacant',onclick:function(){ vacantDlg(p); }},ic('ban'),'Kosongkan (Vacant)'),h('button',{class:'btn ghost',onclick:function(){ isiDlg(p); }},ic('swap'),'Ganti pemegang')))
-          :h('div',{class:'stack'},h('p',{class:'sub2'},'Posisi ini sedang kosong.'),h('button',{class:'btn primary',id:'btn-isi-pos',onclick:function(){ isiDlg(p); }},ic('plus'),'Isi posisi')),
+          :h('div',{class:'stack'},h('p',{class:'sub2'},'Posisi ini sedang kosong.'),actingInfo(p),h('button',{class:'btn primary',id:'btn-isi-pos',onclick:function(){ isiDlg(p); }},ic('plus'),'Isi posisi')),
         strukturMini(D,p),
         h('h3',{class:'sec-h',style:'margin-top:16px'},'Riwayat pemegang'),(p.riwayat||[]).length?h('ul',{class:'loglist'},p.riwayat.slice().reverse().map(function(r){ return h('li',null,h('b',null,r.nama),' (',r.nik,') · ',fmtTgl(r.dari),' – ',fmtTgl(r.sampai),' · ',r.alasan); })):h('p',{class:'sub2'},'Belum ada riwayat.'))); }
     if(per){ var po={nama:per.nama,doj:per.doj||'',status:per.status||'aktif'};
@@ -3932,16 +3947,30 @@ var TM = (function(){
     tutup=modal('Kosongkan posisi '+p.judul,[h('p',{class:'sub2'},p.holder.nama+' dilepas dari posisi ini. Riwayat asesmen, IDP, dan training tetap tersimpan di data orangnya.'),
       h('div',{class:'grid2'},h('div',{class:'field'},h('label',null,'Alasan'),sel_(['Resign','Mutasi/Promosi','Habis kontrak','Lainnya'],o.alasan,function(v){ o.alasan=v; })),h('div',{class:'field'},h('label',null,'Tanggal'),h('input',{class:'input',type:'date',value:o.tgl,oninput:function(e){ o.tgl=e.target.value; }}))),
       h('button',{class:'btn danger',id:'btn-vacant-ok',onclick:function(){ tutup(); save(function(X){ MD.vacate(X,p.id,o.alasan,o.tgl); MD.logH(X,'Vacant '+p.id+' ('+o.alasan+')'); },'Vacant '+p.id,'Posisi sekarang Vacant.'); }},'Jadikan Vacant')]); }
-  function isiDlg(p){ var D=H(), o={mode:'baru',nik:'',nama:'',pilih:''}, tutup, free=people().filter(function(x){ return x.status!=='resign'&&(!x.pos||x.tanpaPosisi); });
+  function isiDlg(p){ var D=H(), o={mode:'baru',nik:'',nama:'',pilih:''}, tutup, free=people().filter(function(x){ return x.status!=='resign'&&!(p.holder&&p.holder.nik===x.nik); }).sort(function(a,b){ return (!!a.pos&&!a.tanpaPosisi)-(!!b.pos&&!b.tanpaPosisi)||String(a.nama).localeCompare(b.nama); });
     var fNew=h('div',{class:'grid2'},h('div',{class:'field'},h('label',null,'NIK (kosongkan bila belum ada)'),h('input',{class:'input',id:'isi-nik',oninput:function(e){ o.nik=e.target.value.trim(); }})),h('div',{class:'field'},h('label',null,'Nama'),h('input',{class:'input',id:'isi-nama',oninput:function(e){ o.nama=e.target.value; }})));
-    var fOld=h('div',{class:'field'},h('label',null,'Pilih orang tanpa posisi / data lama'),h('select',{class:'select',onchange:function(e){ o.pilih=e.target.value; }},h('option',{value:''},'– pilih –'),free.map(function(x){ return h('option',{value:x.nik},x.nama+' ('+x.nik+')'); })));
-    tutup=modal('Isi posisi '+p.judul,[h('div',{class:'tabs2 show'},h('button',{class:'on',onclick:function(e){ o.mode='baru'; e.target.className='on'; e.target.nextSibling.className=''; fNew.hidden=false; fOld.hidden=true; }},'Karyawan baru'),h('button',{onclick:function(e){ o.mode='ada'; e.target.className='on'; e.target.previousSibling.className=''; fNew.hidden=true; fOld.hidden=false; }},'Pilih dari data')),fNew,(fOld.hidden=true,fOld),
+    var cbR=h('label',{class:'row',style:'gap:8px;margin-top:8px'},h('input',{type:'checkbox',id:'isi-rangkap',onchange:function(e){ o.rangkap=e.target.checked; }}),h('span',null,'Rangkap jabatan: orang ini tetap memegang posisinya sekarang dan juga memegang '+p.judul));
+    var fOld=h('div',{class:'field'},h('label',null,'Pilih orang dari data (bisa yang sudah punya posisi)'),h('select',{class:'select',id:'isi-pilih',onchange:function(e){ o.pilih=e.target.value; }},h('option',{value:''},'– pilih –'),free.map(function(x){ var q=x.pos&&!x.tanpaPosisi?MD.posById(D,x.pos):null; return h('option',{value:x.nik},x.nama+(q?' · '+q.judul:' · tanpa posisi')); })),cbR);
+    tutup=modal('Isi posisi '+p.judul,[h('div',{class:'tabs2 show'},h('button',{class:'on',onclick:function(e){ o.mode='baru'; e.target.className='on'; e.target.nextSibling.className=''; fNew.hidden=false; fOld.hidden=true; }},'Karyawan baru'),h('button',{id:'isi-tab-ada',onclick:function(e){ o.mode='ada'; e.target.className='on'; e.target.previousSibling.className=''; fNew.hidden=true; fOld.hidden=false; }},'Pilih dari data / rangkap')),fNew,(fOld.hidden=true,fOld),
       h('button',{class:'btn primary',onclick:function(){ if(o.mode==='baru'&&!o.nama.trim()){ toast('Isi nama.',true); return; } if(o.mode==='ada'&&!o.pilih){ toast('Pilih orangnya.',true); return; }
         if(o.mode==='baru'&&nikKosong(o.nik)) o.nik='';
         if(o.mode==='baru'&&o.nik){ var ada=D.people[o.nik]; if(ada&&MD.nrm(ada.nama)!==MD.nrm(o.nama)){ var pp=ada.pos&&MD.posById(D,ada.pos); toast('NIK '+o.nik+' sudah dipakai '+ada.nama+(pp?' ('+pp.judul+')':'')+'. Periksa NIK, atau kosongkan bila belum ada.',true); return; }
           if(ada&&ada.pos&&ada.pos!==p.id&&ada.status!=='resign'){ var pq=MD.posById(D,ada.pos); if(pq&&!confirm(ada.nama+' saat ini memegang '+pq.judul+'. Pindahkan ke '+p.judul+'? Posisi lamanya akan menjadi Vacant.')) return; } }
+        if(o.mode==='ada'&&!o.rangkap){ var pa=D.people[o.pilih], qa=pa&&pa.pos&&!pa.tanpaPosisi&&MD.posById(D,pa.pos); if(qa&&qa.holder&&qa.holder.nik===pa.nik&&!confirm(pa.nama+' saat ini memegang '+qa.judul+'. Pindahkan ke '+p.judul+'? Posisi lamanya akan menjadi Vacant.\n\nKalau maksudnya merangkap, klik Batal lalu centang "Rangkap jabatan".')) return; }
         tutup();
-        save(function(X){ var per=o.mode==='baru'?(o.nik&&X.people[o.nik]?X.people[o.nik]:orangBaru(X,o.nik||baruTmp(X),MD.tcase(o.nama))):X.people[o.pilih]; MD.assign(X,p.id,per); MD.logH(X,'Isi posisi '+p.id+' oleh '+per.nama); },'Isi posisi '+p.id,'Posisi terisi.'); }},'Simpan')]); }
+        save(function(X){ var per=o.mode==='baru'?(o.nik&&X.people[o.nik]?X.people[o.nik]:orangBaru(X,o.nik||baruTmp(X),MD.tcase(o.nama))):X.people[o.pilih]; MD.assign(X,p.id,per,null,o.mode==='ada'&&o.rangkap); MD.logH(X,(o.mode==='ada'&&o.rangkap?'Rangkap jabatan ':'Isi posisi ')+p.id+' oleh '+per.nama); },'Isi posisi '+p.id,o.mode==='ada'&&o.rangkap?'Rangkap jabatan tersimpan.':'Posisi terisi.'); }},'Simpan')]); }
+  function actingInfo(p){ var D=H(), pr=D2p(p), A=MD.actingDi(D,p.id), out=[];
+    if(pr&&pr.acting){ var t=MD.posById(D,pr.acting.pos); if(t) out.push(h('p',{class:'sub2'},h('span',{class:'chip warn'},'Acting'),' ',pr.nama+' sedang acting sebagai '+t.judul+(t.holder?' (masih dipegang '+t.holder.nama+')':' (Vacant)')+' sejak '+fmtTgl(pr.acting.dari)+'.')); }
+    A.forEach(function(x){ var asal=x.pos&&MD.posById(D,x.pos); out.push(h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;align-items:center'},h('span',{class:'chip warn'},'Acting'),h('span',null,h('b',null,x.nama),(asal?' ('+asal.judul+')':'')+' sedang acting di posisi ini sejak '+fmtTgl(x.acting.dari)+'.'),
+      h('button',{class:'btn sm soft',onclick:function(){ if(!confirm('Angkat '+x.nama+' menjadi pemegang definitif '+p.judul+'?'+(asal?' Posisi '+asal.judul+' akan menjadi Vacant.':''))) return; save(function(X){ MD.assign(X,p.id,X.people[x.nik]); MD.logH(X,x.nama+' definitif di '+p.id+' (selesai acting)'); },'Definitif '+p.id,'Sekarang definitif.'); }},'Jadikan definitif'),
+      h('button',{class:'btn sm ghost',onclick:function(){ save(function(X){ MD.setActing(X,x.nik,null); MD.logH(X,'Acting '+x.nama+' di '+p.id+' selesai'); },'Selesai acting','Acting diakhiri.'); }},'Akhiri acting'))); });
+    return out.length?h('div',{class:'stack'},out):null; }
+  function actingDlg(per){ var D=H(), o={pid:per.acting?per.acting.pos:'',tgl:new Date().toISOString().slice(0,10)}, tutup, L=D.pos.filter(function(q){ return q.id!==per.pos&&!(q.holder&&q.holder.nik===per.nik); }).sort(function(a,b){ return posIdx(b.level)-posIdx(a.level)||a.judul.localeCompare(b.judul); });
+    tutup=modal('Acting · '+per.nama,[h('p',{class:'sub2'},'Acting bukan posisi. Ini penanda bahwa '+per.nama+' sedang transisi untuk naik/menggantikan posisi lain (yang Vacant atau masih ada orangnya). Posisi '+per.nama+' sekarang tetap sama.'),
+      h('div',{class:'grid2'},h('label',{class:'f'},'Acting sebagai',h('select',{class:'select',id:'act-pos',onchange:function(e){ o.pid=e.target.value; }},h('option',{value:''},'– pilih posisi –'),L.map(function(q){ return h('option',{value:q.id,selected:q.id===o.pid?true:null},q.judul+' · '+(q.holder?q.holder.nama:'Vacant')); }))),h('label',{class:'f'},'Sejak',h('input',{class:'input',type:'date',value:o.tgl,oninput:function(e){ o.tgl=e.target.value; }}))),
+      h('div',{class:'row',style:'gap:8px'},h('button',{class:'btn primary',id:'act-ok',onclick:function(){ if(!o.pid){ toast('Pilih posisinya.',true); return; } tutup(); save(function(X){ MD.setActing(X,per.nik,o.pid,o.tgl); MD.logH(X,per.nama+' acting di '+o.pid); },'Acting '+per.nik,'Acting tersimpan.'); }},ic('check'),'Simpan'),
+        per.acting?h('button',{class:'btn ghost',onclick:function(){ tutup(); save(function(X){ MD.setActing(X,per.nik,null); MD.logH(X,'Acting '+per.nama+' selesai'); },'Selesai acting','Acting diakhiri.'); }},'Akhiri acting'):null)]); }
+  function D2p(p){ return p&&p.holder?H().people[p.holder.nik]:null; }
   function nikKosong(n){ n=String(n==null?'':n).trim(); return !n||/^[-–—_.0\s]+$/.test(n)||/^(n\/?a|na|tidak ada|belum ada|kosong|nil|null)$/i.test(n); }
   function orangBaru(X,nik,nama,doj){ return X.people[nik]={nik:nik,nama:nama||'(tanpa nama)',pos:null,status:'aktif',doj:doj||'',asesmen:[],idp:[],coach:[],training:[],tanpaPosisi:true}; }
   function baruTmp(X){ var k; do{ k='TMP-'+Math.random().toString(36).slice(2,8).toUpperCase(); }while(X.people[k]); return k; }
@@ -4198,13 +4227,27 @@ var TM = (function(){
     var a=per&&per.asesmen&&per.asesmen.length?per.asesmen[per.asesmen.length-1]:null, idp=per&&per.idp&&per.idp.length?per.idp[per.idp.length-1]:null;
     function rw(k,v){ return h('div',{class:'pf-r'},h('span',null,k),h('b',null,v||'–')); }
     tutup=modal(per?per.nama:'Posisi Vacant',[h('div',{class:'pf-head'},per?ava(per.nama):h('span',{class:'ava',style:'background:#E4E9F2;color:#8A97AE'},'?'),h('div',null,h('b',{style:'font-size:17px'},p.judul),h('div',{class:'sub2'},[p.dept||(posIdx(p.level)>=posIdx('Director')?'Direksi':''),p.divisi,ENTK[p.entitas]||p.entitas].filter(Boolean).join(' · ')),h('span',{class:'chip slate',style:'margin-top:4px'},p.level))),
-      h('div',{class:'pf-grid'},rw('POS ID',p.id),rw('NIK',per&&per.nik),rw('Tanggal masuk',per&&(per.doj||(p.holder&&p.holder.dari))),rw('Atasan langsung',ats),rw('Bawahan langsung',ld+' posisi'),rw('Seluruh tim',tim+' orang'),
+      h('div',{class:'pf-grid'},rw('POS ID',p.id),rw('NIK',per&&per.nik),rw('Tanggal masuk',per&&(per.doj||(p.holder&&p.holder.dari))),rw('Atasan langsung',ats),per&&per.acting&&MD.posById(D,per.acting.pos)?rw('Acting sebagai',MD.posById(D,per.acting.pos).judul+' (sejak '+fmtTgl(per.acting.dari)+')'):null,MD.actingDi(D,p.id).length?rw('Acting di posisi ini',MD.actingDi(D,p.id).map(function(x){ return x.nama; }).join(', ')):null,per&&MD.posOrang(D,per).length>1?rw(p.holder&&p.holder.rangkap?'Rangkap · posisi lain':'Juga memegang (rangkap)',MD.posOrang(D,per).filter(function(q){ return q.id!==p.id; }).map(function(q){ return q.judul; }).join(', ')):null,rw('Bawahan langsung',ld+' posisi'),rw('Seluruh tim',tim+' orang'),
         rw('Asesmen terakhir',a?(a.tipe||a.jenis||'Asesmen')+' · '+fmtTgl(a.at||a.tgl):'Belum ada'),rw('IDP',idp?(idp.status||'Draft'):'Belum ada'),rw('Jobdesk',p.jobdesk&&p.jobdesk.items?p.jobdesk.items.length+' butir':'Belum ada'),rw('IPM / KPI',p.ipm&&p.ipm.kpi?p.ipm.kpi.length+' KPI':'Belum ada')),
       h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-top:12px'},h('button',{class:'btn primary',id:'pf-buka',onclick:function(){ tutup(); st.tab='db'; st.open=p.id; st.otab='profil'; rer(); window.scrollTo(0,0); }},ic('users'),'Buka profil lengkap'),
-        h('button',{class:'btn soft',id:'pf-ubah',onclick:function(){ tutup(); editPosModal(p); }},ic('pencil'),'Ubah posisi'),h('button',{class:'btn ghost',onclick:function(){ tutup(); tambahBawahan(p); }},ic('plus'),'Tambah bawahan'),bolehSek(p)&&!isSek(p)?h('button',{class:'btn ghost',id:'pf-sek',onclick:function(){ tutup(); tambahSek(p); }},ic('plus'),'Tambah Secretary'):null)],true); }
+        h('button',{class:'btn soft',id:'pf-ubah',onclick:function(){ tutup(); editPosModal(p); }},ic('pencil'),'Ubah posisi'),h('button',{class:'btn ghost',onclick:function(){ tutup(); tambahBawahan(p); }},ic('plus'),'Tambah bawahan'),bolehSek(p)&&!isSek(p)?h('button',{class:'btn ghost',id:'pf-sek',onclick:function(){ tutup(); tambahSek(p); }},ic('plus'),'Tambah Secretary'):null,
+        per?h('button',{class:'btn ghost',id:'pf-acting',onclick:function(){ tutup(); actingDlg(per); }},ic('up'),per.acting?'Ubah acting':'Tandai acting'):null,
+        per?h('button',{class:'btn ghost',id:'pf-rangkap',onclick:function(){ tutup(); rangkapDlg(per,p); }},ic('swap'),'Tambah rangkap jabatan'):null)],true); }
+  function rangkapDlg(per,p0){ var D=H(), o={mode:'ada',pid:'',judul:'',level:p0.level,atasan:p0.atasan||'BOD',dept:p0.dept||''}, tutup, vac=D.pos.filter(function(q){ return !q.holder; }).sort(function(a,b){ return a.judul.localeCompare(b.judul); });
+    var fA=h('div',{class:'field'},h('label',null,'Posisi Vacant yang dirangkap'),h('select',{class:'select',id:'rk-pos',onchange:function(e){ o.pid=e.target.value; }},h('option',{value:''},'– pilih posisi –'),vac.map(function(q){ return h('option',{value:q.id},q.judul+' · '+(q.dept||'Direksi')+' · '+q.id); })));
+    var atsOpt=[['BOD','Managing Director (langsung)']].concat(D.pos.filter(function(q){ return posIdx(q.level)>=posIdx('Supervisor'); }).sort(function(a,b){ return posIdx(b.level)-posIdx(a.level)||a.judul.localeCompare(b.judul); }).map(function(q){ return [q.id,q.judul+(q.holder?' ('+q.holder.nama+')':' (Vacant)')]; }));
+    var fB=h('div',{class:'stack'},h('div',{class:'grid2'},h('label',{class:'f'},'Nama posisi baru',h('input',{class:'input',id:'rk-judul',placeholder:'mis. Director of Market Expansion & Partnerships',oninput:function(e){ o.judul=e.target.value; }})),h('label',{class:'f'},'Level',sel_(POS.slice(),o.level,function(v){ o.level=v; }))),
+      h('div',{class:'grid2'},h('label',{class:'f'},'Departemen (kosongkan untuk Director/GM/Div Head)',h('input',{class:'input',value:o.dept,oninput:function(e){ o.dept=e.target.value; }})),h('label',{class:'f'},'Atasan',h('select',{class:'select',onchange:function(e){ o.atasan=e.target.value; }},atsOpt.map(function(x){ return h('option',{value:x[0],selected:x[0]===o.atasan?true:null},x[1]); })))));
+    fB.hidden=true;
+    tutup=modal('Rangkap jabatan · '+per.nama,[h('p',{class:'sub2'},per.nama+' tetap memegang '+p0.judul+' dan juga memegang posisi berikut. Di bagan, namanya muncul di kedua posisi.'),
+      h('div',{class:'tabs2 show'},h('button',{class:'on',onclick:function(e){ o.mode='ada'; e.target.className='on'; e.target.nextSibling.className=''; fA.hidden=false; fB.hidden=true; }},'Posisi yang sudah ada'),h('button',{id:'rk-tab-baru',onclick:function(e){ o.mode='baru'; e.target.className='on'; e.target.previousSibling.className=''; fA.hidden=true; fB.hidden=false; }},'Buat posisi baru')),fA,fB,
+      h('button',{class:'btn primary',id:'rk-ok',onclick:function(){ if(o.mode==='ada'&&!o.pid){ toast('Pilih posisinya.',true); return; } if(o.mode==='baru'&&!String(o.judul).trim()){ toast('Isi nama posisi.',true); return; } tutup();
+        save(function(X){ var pr=X.people[per.nik], q; if(o.mode==='ada') q=MD.posById(X,o.pid); else { var tanpa=posIdx(o.level)>=posIdx('Division Head'); var a=o.atasan&&o.atasan!=='BOD'?MD.posById(X,o.atasan):null;
+            q=MD.createPos(X,{judul:o.judul.trim(),dept:tanpa?'':o.dept,level:o.level,divisi:a?a.divisi:(p0.divisi||''),entitas:p0.entitas,segmen:p0.segmen||'Head Office'}); q.judul=o.judul.trim(); q.levelCek=false; if(tanpa){ q.dept=''; } q.atasan=o.atasan||'BOD'; }
+          MD.assign(X,q.id,pr,null,true); MD.logH(X,'Rangkap jabatan: '+pr.nama+' juga memegang '+q.id+' '+q.judul); },'Rangkap jabatan '+per.nik,'Rangkap jabatan tersimpan.'); }},ic('check'),'Simpan rangkap')]); }
   function kidsOf(D,pid){ return D.pos.filter(function(q){ return q.atasan===pid; }); }
   /* ===== Bagan visual ===== */
-  function bagan(D,f){ f.vopen=f.vopen||{}; if(!f.vz) f.vz=1; var P=D.pos, ids={}, kids={}; P.forEach(function(p){ ids[p.id]=p; });
+  function bagan(D,f){ f.vopen=f.vopen||{}; if(!f.vz) f.vz=1; var P=D.pos, ids={}, kids={}, actMap={}; Object.keys(D.people).forEach(function(k){ var x=D.people[k]; if(x.acting&&x.status!=='resign') (actMap[x.acting.pos]=actMap[x.acting.pos]||[]).push(x.nama); }); P.forEach(function(p){ ids[p.id]=p; });
     var byJ={}; P.forEach(function(p){ byJ[MD.nrm(p.judul)]=p; });
     function induk(p){ if(p.atasan==='BOD'&&isSek(p)){ var m=/\b(?:secretary|sekretaris)\s+(?:of|to|untuk|dari)?\s*(.+)$/i.exec(p.judul||''), t=m&&byJ[MD.nrm(m[1])]; if(t&&t!==p&&t.level!=='Managing Director') return t.id; } return p.atasan; }
     P.forEach(function(p){ var a=induk(p); if(a&&a!=='BOD'&&ids[a]) (kids[a]=kids[a]||[]).push(p); });
@@ -4219,7 +4262,7 @@ var TM = (function(){
     function sekEl(L){ return L.length?h('div',{class:'vsek'},L.map(function(q){ return h('button',{class:'vsekc'+(q.holder?'':' vac'),'data-pid':q.id,title:q.id,onclick:function(){ if(geser.moved) return; profilModal(q); }},h('span',{class:'vic'},q.holder?ini(q.holder.nama):'?'),h('span',{class:'vtx'},h('b',null,q.judul),h('span',null,q.holder?q.holder.nama:'Vacant'))); })):null; }
     function kartu(p,d){ var per=p.holder, sk=sekOf(p.id), ch=(kids[p.id]||[]).filter(function(c){ return sk.indexOf(c)<0; }).filter(lihat), op=f.vopen[p.id]!=null?f.vopen[p.id]:(aktif?true:d<2);
       return h('li',null,h('div',{class:'vnode '+warna(p.level)+(per?'':' vac')+(aktif&&!cocok(p)?' luar':''),title:p.id},
-          h('div',{class:'vrow'+(sk.length?' sek':'')},h('button',{class:'vcard','data-pid':p.id,onclick:function(e){ if(geser.moved) return; profilModal(p); }},h('span',{class:'vic'},per?ini(per.nama):'?'),h('span',{class:'vtx'},h('b',null,p.judul),h('span',null,per?per.nama:'Vacant'),h('small',null,p.dept||p.divisi||'Direksi'))),sekEl(sk)),
+          h('div',{class:'vrow'+(sk.length?' sek':'')},h('button',{class:'vcard','data-pid':p.id,onclick:function(e){ if(geser.moved) return; profilModal(p); }},h('span',{class:'vic'},per?ini(per.nama):'?'),h('span',{class:'vtx'},h('b',null,p.judul),h('span',null,per?per.nama+(per.rangkap?' · rangkap':''):'Vacant'),(function(){ var A=actMap[p.id]; return A?h('small',{class:'vact'},'Acting: '+A.join(', ')):null; })(),h('small',null,p.dept||p.divisi||'Direksi'))),sekEl(sk)),
           ch.length?h('button',{class:'vtog',title:op?'Tutup':'Buka '+ch.length+' bawahan',onclick:function(){ if(geser.moved) return; f.vopen[p.id]=!op; rer(); }},op?'−':'+'+ch.length):null),
         op&&ch.length?h('ul',null,ch.map(function(c){ return kartu(c,d+1); })):null); }
     var mdSek=sekOf('BOD').concat(mdPos?sekOf(mdPos.id):[]), akarKids=(mdPos?(kids[mdPos.id]||[]).concat(top):top).filter(function(c){ return mdSek.indexOf(c)<0; }).filter(lihat);
@@ -4568,16 +4611,19 @@ var TM = (function(){
     return s.split(/\s+/).filter(Boolean).map(function(w){ return A[w]||w; }).join(' ').split(' ').filter(function(w){ return w&&['&','and','of','dan','the','reg'].indexOf(w)<0; }); }
   function svEnt(T){ return T.indexOf('asw')>=0?'asw':T.indexOf('ina')>=0||T.indexOf('inafood')>=0?'ina':''; }
   function svNum(T){ return T.filter(function(w){ return /^\d+$/.test(w); }).join(','); }
-  function svSim(a,b){ var A=svTok(a), B=svTok(b); if(!A.length||!B.length) return 0; var ea=svEnt(A), eb=svEnt(B); if(ea&&eb&&ea!==eb) return 0; var na=svNum(A), nb=svNum(B); if(na&&nb&&na!==nb) return 0; var sb={}; B.forEach(function(w){ sb[w]=1; }); var n=0, seen={}; A.forEach(function(w){ if(sb[w]&&!seen[w]){ seen[w]=1; n++; } });
+  function svSim(a,b){ var A=svTok(a), B=svTok(b); if(!A.length||!B.length) return 0; var ea=svEnt(A), eb=svEnt(B); if(ea&&eb&&ea!==eb) return 0; var na=svNum(A), nb=svNum(B); if(na&&nb&&na!==nb) return 0;
+    var RG=['jawa','sumatera','pulau','kalimantan','sulawesi','jabar','jateng','jatim','jabodetabek','sumut','sumsel','lampung','jambi','bengkulu','makassar','manado','bali','papua','ntt','riau','aceh','nad'], ra=A.filter(function(w){ return RG.indexOf(w)>=0; }), rb=B.filter(function(w){ return RG.indexOf(w)>=0; });
+    if(ra.length&&rb.length&&!ra.some(function(w){ return rb.indexOf(w)>=0; })) return 0; var sb={}; B.forEach(function(w){ sb[w]=1; }); var n=0, seen={}; A.forEach(function(w){ if(sb[w]&&!seen[w]){ seen[w]=1; n++; } });
     var ua={}; A.forEach(function(w){ ua[w]=1; }); var la=Object.keys(ua).length, lb=Object.keys(sb).length; var un={}; Object.keys(ua).concat(Object.keys(sb)).forEach(function(w){ un[w]=1; }); return n/Object.keys(un).length*0.7+n/Math.min(la,lb)*0.3; }
   function svLev(a,b){ if(Math.abs(a.length-b.length)>1) return 9; var d=[], i, j; for(i=0;i<=a.length;i++){ d[i]=[i]; } for(j=1;j<=b.length;j++) d[0][j]=j; for(i=1;i<=a.length;i++) for(j=1;j<=b.length;j++) d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1)); return d[a.length][b.length]; }
   function svMirip(a,b){ var A=svNama(a).split(' '), B=svNama(b).split(' '), n=0, pj=false; A.forEach(function(w){ if(w.length<2) return; var hit=B.some(function(v){ return v===w||(w.length>=4&&v.length>=4&&svLev(w,v)<=1); }); if(hit){ n++; if(w.length>=5) pj=true; } }); return n>=2||pj; }
+  function svLevel(j){ var t=MD.stripActing(j); if(/\bmanaging director\b/i.test(t)) return 'Managing Director'; if(/\bdirector\b/i.test(t)&&!/assistant|asisten|secretary|sekretaris/i.test(t)) return 'Director'; return MD.guessLevel(t)[0]; }
   function svNama(s){ return MD.nrm(String(s||'').replace(/\((acting|pjs|plt)\)/ig,'').replace(/[.,]/g,' ')); }
   function svCariOrang(D,nama){ var n=svNama(nama), t=n.split(' '); if(!n) return null; var L=Object.keys(D.people).map(function(k){ return D.people[k]; }).filter(function(p){ return p.status!=='resign'; });
     var ex=L.filter(function(p){ return svNama(p.nama)===n; }); if(ex.length) return ex[0];
     var t2=t.filter(function(w){ return w.length>1; }); if(!t2.length) return null;
     var c=L.filter(function(p){ var u=svNama(p.nama).split(' ').filter(function(w){ return w.length>1; }); if(t2.length>=2) return t2.every(function(w){ return u.indexOf(w)>=0; })||(u.length>=2&&u.every(function(w){ return t2.indexOf(w)>=0; })); return u[0]===t2[0]||(t2[0].length>=5&&u.indexOf(t2[0])>=0); });
-    return c.length===1?c[0]:null; }
+    if(c.length===1) return c[0]; if(c.length) return null; var m=L.filter(function(p){ var u=svNama(p.nama).split(' '), k=0; t2.forEach(function(w){ if(u.some(function(v){ return v===w||(w.length>=4&&v.length>=4&&svLev(w,v)<=1); })) k++; }); return k>=2&&u[0]===t2[0]; }); return m.length===1?m[0]:null; }
   function svPosJudul(D,judul){ var best=null, sk=0; D.pos.forEach(function(p){ var s=svSim(p.judul,judul); if(s>sk||(s===sk&&best&&best.holder&&!p.holder)){ sk=s; best=p; } }); return best&&sk>=(best.holder?0.75:0.6)?best:null; }
   /* nodes: [{hal,id,nama,judul,x,y,up,sek}] → isi up yang kosong secara geometris (kolom yang sama, terdekat di atas) */
   function svInfer(nodes){ var by={}; nodes.forEach(function(n){ by[n.hal+'#'+n.id]=n; });
@@ -4593,7 +4639,14 @@ var TM = (function(){
     function deptOf(p,q,n){ return (p&&p!=='BOD'&&(p.dept||(posIdx(p.level)>=posIdx('Division Head')?'Direksi':'')))||(q&&q!=='BOD'&&(q.dept||'Direksi'))||(p==='BOD'||q==='BOD'?'Direksi':'Visio: '+(n?n.hal:'lainnya')); }
     function tambah(it){ var k=[it.jenis,it.pos||'',it.ke||'',svNama(it.nama),MD.nrm(it.judul)].join('|'); if(kunci[k]) return; kunci[k]=1; it.id='SV'+(out.length+1); it.status='baru'; out.push(it); }
     function lbl(p){ return p==='BOD'?'Managing Director':p?(p.judul+(p.holder?' ('+p.holder.nama+')':' (Vacant)')):'(atasan belum ditemukan di hub)'; }
-    nodes.forEach(function(n){ if(/managing director/i.test(n.judul||'')) return; var par=n.up?by[n.hal+'#'+n.up]:null, pp=posDari(par), kosong=SV_KOSONG.test(n.nama||'');
+    D.pos.forEach(function(p){ if(!MD.adaActing(p.judul)||!p.holder) return; var vn=nodes.filter(function(n){ return !n.sek&&svNama(n.nama)===svNama(p.holder.nama)&&!MD.adaActing(n.judul)&&!MD.adaActing(n.nama); })[0], bersih=MD.stripActing(p.judul);
+      tambah({hal:vn?vn.hal:'data hub',vnama:vn?vn.nama:'',vjudul:vn?vn.judul:'(tidak ada di Visio)',vatasan:'',jenis:'acting',mode:'hub',dept:p.dept||(posIdx(p.level)>=posIdx('Division Head')?'Direksi':'Lainnya'),pos:p.id,nik:p.holder.nik,nama:p.holder.nama,judul:bersih,definitif:vn?vn.judul:'',
+        teks:'Posisi "'+p.judul+'" dipegang '+p.holder.nama+'. Acting bukan posisi: posisi diubah jadi "'+bersih+'" dan '+p.holder.nama+' ditandai acting di sana. Isi posisi definitif '+p.holder.nama+' di bawah.'}); });
+    nodes.forEach(function(n){ if(/managing director/i.test(n.judul||'')) return;
+      if(!n.sek&&(MD.adaActing(n.nama)||MD.adaActing(n.judul))){ var nm=MD.stripActing(n.nama), jd=MD.stripActing(n.judul), oa=svCariOrang(D,nm), qa=svPosJudul(D,jd), pa=n.up?by[n.hal+'#'+n.up]:null, ppa=posDari(pa);
+        if(oa&&oa.acting&&qa&&oa.acting.pos===qa.id) return; if(qa&&qa.holder&&oa&&qa.holder.nik===oa.nik&&!MD.adaActing(qa.judul)) return; if(qa&&MD.adaActing(qa.judul)) return; if(oa&&MD.posOrang(D,oa).some(function(q){ return MD.adaActing(q.judul)&&svSim(MD.stripActing(q.judul),jd)>=0.6; })) return;
+        tambah({hal:n.hal,vnama:n.nama,vjudul:n.judul,vatasan:pa?pa.nama+' · '+pa.judul:'',jenis:'acting',mode:'visio',dept:deptOf(qa,ppa,n),pos:qa?qa.id:'',ke:ppa==='BOD'?'BOD':ppa?ppa.id:'',nik:oa?oa.nik:'',nama:oa?oa.nama:nm,judul:qa?qa.judul:jd,
+          teks:(oa?oa.nama:nm)+' di Visio tercatat acting sebagai "'+jd+'"'+(qa?' ('+(qa.holder?'di hub dipegang '+qa.holder.nama:'di hub Vacant')+')':' (posisinya belum ada di hub, akan dibuat Vacant)')+'. '+(oa&&oa.pos&&MD.posById(D,oa.pos)?'Posisi definitifnya tetap '+MD.posById(D,oa.pos).judul+'.':'')}); return; } var par=n.up?by[n.hal+'#'+n.up]:null, pp=posDari(par), kosong=SV_KOSONG.test(n.nama||'');
       var ppId=pp==='BOD'?'BOD':pp?pp.id:'', base={hal:n.hal,vnama:kosong?'':n.nama,vjudul:n.judul,vatasan:par?((SV_KOSONG.test(par.nama||'')?'':par.nama+' · ')+par.judul):'',tebak:!!n.tebak};
       if(n.sek){ if(!pp) return; var sk=D.pos.filter(function(q){ return q.atasan===ppId&&/secretary|sekretaris|assistant|asisten/i.test(q.judul)&&(ppId!=='BOD'||/managing director/i.test(q.judul)||!/\b(of|untuk)\b/i.test(q.judul)); }), jd=(/assist|asis/i.test(n.judul)?'Assistant of ':'Secretary of ')+(pp==='BOD'?'Managing Director':pp.judul);
         var ada=sk.filter(function(q){ return q.holder&&svNama(q.holder.nama)===svNama(n.nama); })[0]; if(ada) return; var lain=sk.filter(function(q){ return /assist|asis/i.test(n.judul)===/assist|asis/i.test(q.judul); })[0];
@@ -4601,7 +4654,11 @@ var TM = (function(){
         else tambah(Object.assign({},base,{jenis:'baru',sek:true,dept:deptOf(pp),ke:ppId,nama:n.nama,judul:jd,level:'Staff',teks:'Tambah posisi '+jd+' dipegang '+n.nama+' (di samping '+lbl(pp)+').'})); return; }
       var o=kosong?null:svCariOrang(D,n.nama), p=o&&o.pos?MD.posById(D,o.pos):null;
       if(p){ var d=deptOf(p,pp,n);
-        var lvH=MD.guessLevel(p.judul)[0], lvV=MD.guessLevel(n.judul)[0];
+        var lvH=svLevel(p.judul), lvV=svLevel(n.judul), beda=svSim(p.judul,n.judul)<0.5;
+        var lain=nodes.some(function(m){ return m!==n&&!m.sek&&svNama(m.nama)===svNama(n.nama)&&svSim(p.judul,m.judul)>=0.5; }), sdh=MD.posOrang(D,o).some(function(q){ return svSim(q.judul,n.judul)>=0.6; });
+        if(beda&&!sdh&&(lain||posIdx(lvV)>=posIdx('Division Head'))){ tambah(Object.assign({},base,{jenis:'rangkap',dept:posIdx(lvV)>=posIdx('Division Head')?'Direksi':d,pos:p.id,nik:o.nik,nama:o.nama,judul:n.judul,level:lvV,ke:ppId,teks:o.nama+' di hub memegang "'+p.judul+'"; di Visio juga tercatat sebagai "'+n.judul+'" (atasan: '+lbl(pp)+'). Terima = jadikan rangkap jabatan.'})); return; }
+        if(beda&&sdh) return;
+        if(MD.adaActing(p.judul)) return;
         if(lvH!==lvV&&!/secretary/i.test(p.judul)||(posIdx(lvV)>=posIdx('Manager')&&svSim(p.judul,n.judul)<0.3)) tambah(Object.assign({},base,{jenis:'judul',dept:d,pos:p.id,nama:o.nama,judul:n.judul,dari:p.judul,teks:o.nama+': nama posisi di hub "'+p.judul+'", di Visio "'+n.judul+'".'}));
         if(pp&&ppId!==p.id&&ppId!==(p.atasan||'')) tambah(Object.assign({},base,{jenis:'atasan',dept:d,pos:p.id,ke:ppId,nama:o.nama,teks:o.nama+' ('+p.judul+'): atasan di hub '+(p.atasan?lbl(p.atasan==='BOD'?'BOD':MD.posById(D,p.atasan)):'belum diisi')+', di Visio '+lbl(pp)+'.'}));
         return; }
@@ -4619,11 +4676,23 @@ var TM = (function(){
       return X.people[k]={nik:k,nama:MD.tcase(nama),pos:null,status:'aktif',doj:'',asesmen:[],idp:[],coach:[],training:[],tanpaPosisi:true}; }
     var p=it.pos?MD.posById(X,it.pos):null; if(it.pos&&!p) throw new Error('Posisi '+it.pos+' sudah tidak ada');
     if(it.ke&&it.ke!=='BOD'&&!MD.posById(X,it.ke)) throw new Error('Posisi atasan '+it.ke+' sudah tidak ada');
+    if(it.jenis==='acting'){ var pa2=(it.nik&&X.people[it.nik])||(nama?svCariOrang(X,nama):null);
+      if(it.mode==='hub'){ var def=edit.definitif!=null?String(edit.definitif).trim():(it.definitif||''); if(!p) throw new Error('Posisi sudah tidak ada'); if(!pa2) throw new Error('Pemegang tidak ditemukan'); if(!def) throw new Error('Isi posisi definitif '+pa2.nama);
+        p.judul=judul||MD.stripActing(p.judul); if(p.holder&&p.holder.nik===pa2.nik){ p.holder=null; if(pa2.pos===p.id) pa2.pos=null; }
+        var qd=svPosJudul(X,def); if(!qd||(qd.holder&&qd.holder.nik!==pa2.nik)||qd.id===p.id){ qd=MD.createPos(X,{judul:def,dept:p.dept||'',divisi:p.divisi,entitas:p.entitas,segmen:p.segmen}); qd.judul=def; if(posIdx(qd.level)>=posIdx('Division Head')) qd.dept=''; qd.atasan=p.id; }
+        MD.assign(X,qd.id,pa2,tgl); MD.setActing(X,pa2.nik,p.id,tgl); it.posBaru=qd.id; MD.logH(X,'Koreksi acting: '+pa2.nama+' definitif '+qd.id+', acting di '+p.id); return; }
+      if(!pa2){ if(!nama) throw new Error('Nama kosong'); pa2=orang(); }
+      var tq=it.pos?MD.posById(X,it.pos):null; if(!tq){ var ak=it.ke&&it.ke!=='BOD'?MD.posById(X,it.ke):null; tq=MD.createPos(X,{judul:judul,dept:ak&&ak.dept||'',divisi:ak&&ak.divisi,entitas:ak&&ak.entitas,segmen:ak&&ak.segmen}); tq.judul=judul; tq.atasan=it.ke||'BOD'; it.posBaru=tq.id; }
+      MD.setActing(X,pa2.nik,tq.id,tgl); MD.logH(X,'Saran Visio: '+pa2.nama+' acting di '+tq.id+' '+tq.judul); return; }
+    if(it.jenis==='rangkap'){ var pr=(it.nik&&X.people[it.nik])||svCariOrang(X,it.nama); if(!pr) throw new Error(it.nama+' tidak ditemukan'); if(!judul) throw new Error('Nama posisi kosong');
+      var q=svPosJudul(X,judul); if(q&&q.holder&&q.holder.nik===pr.nik){ it.posBaru=q.id; return MD.logH(X,'Saran Visio: '+pr.nama+' sudah memegang '+q.judul); }
+      if(!q||q.holder){ var ad=it.ke&&it.ke!=='BOD'?MD.posById(X,it.ke):null, tanpa=posIdx(it.level||'Staff')>=posIdx('Division Head'); q=MD.createPos(X,{judul:judul,dept:tanpa?'':(ad&&ad.dept)||'',level:it.level||null,divisi:ad&&ad.divisi,entitas:(ad&&ad.entitas)||(p&&p.entitas),segmen:(ad&&ad.segmen)||'Head Office'}); q.judul=judul; if(tanpa) q.dept=''; q.atasan=it.ke||'BOD'; }
+      MD.assign(X,q.id,pr,tgl,true); it.posBaru=q.id; MD.logH(X,'Saran Visio diterima (rangkap): '+pr.nama+' juga memegang '+q.id+' '+q.judul); return; }
     if(it.jenis==='atasan') MD.setAtasan(X,p.id,it.ke);
     else if(it.jenis==='judul'){ if(!judul) throw new Error('Nama posisi kosong'); p.judul=judul; }
-    else if(it.jenis==='pemegang'){ var o=orang(); if(!o) throw new Error('Nama pemegang kosong'); MD.assign(X,p.id,o,tgl); }
+    else if(it.jenis==='pemegang'){ var o=orang(); if(!o) throw new Error('Nama pemegang kosong'); MD.assign(X,p.id,o,tgl,!!edit.rangkap); }
     else if(it.jenis==='baru'){ if(!judul) throw new Error('Nama posisi kosong'); var a=it.ke?(it.ke==='BOD'?null:MD.posById(X,it.ke)):null, dept=it.dept&&!/^Visio:|^Direksi$/.test(it.dept)?it.dept:(a&&a.dept)||'';
-      var np=MD.createPos(X,{judul:judul,dept:dept,level:it.level||null,divisi:a&&a.divisi,entitas:a&&a.entitas,segmen:a&&a.segmen}); np.judul=judul; if(it.sek) np.sekretaris=true; np.atasan=it.ke||'BOD'; if(nama){ var o2=orang(); MD.assign(X,np.id,o2,tgl); } it.posBaru=np.id; }
+      var np=MD.createPos(X,{judul:judul,dept:dept,level:it.level||null,divisi:a&&a.divisi,entitas:a&&a.entitas,segmen:a&&a.segmen}); np.judul=judul; if(it.sek) np.sekretaris=true; np.atasan=it.ke||'BOD'; if(nama){ var o2=orang(); MD.assign(X,np.id,o2,tgl,!!edit.rangkap); } it.posBaru=np.id; }
     MD.logH(X,'Saran Visio diterima: '+it.teks); }
   /* baca .vsdx → nodes */
   function svUnzip(buf){ var b=new Uint8Array(buf), dv=new DataView(buf), e=b.length-22; while(e>0&&dv.getUint32(e,true)!==0x06054b50) e--; if(e<=0) return Promise.reject(new Error('Bukan file .vsdx'));
@@ -4655,7 +4724,7 @@ var TM = (function(){
   function svSimpan(nodes,sumber){ return save(function(X){ var lama=X.saranStruktur, S=svBuat(X,nodes,sumber);
       if(lama&&lama.items){ var dulu={}; lama.items.forEach(function(i){ if(i.status!=='baru') dulu[i.jenis+'|'+(i.pos||'')+'|'+svNama(i.nama)+'|'+MD.nrm(i.judul)]=i; }); S.items.forEach(function(i){ var d=dulu[i.jenis+'|'+(i.pos||'')+'|'+svNama(i.nama)+'|'+MD.nrm(i.judul)]; if(d){ i.status=d.status; i.at=d.at; } }); }
       S.konfirmasi=(lama&&lama.konfirmasi)||{}; X.saranStruktur=S; MD.logH(X,'Saran struktur dibuat dari '+sumber+' ('+S.items.length+' saran)'); },'Saran struktur dari Visio','Saran struktur siap: cek per departemen.').then(function(){ st.org=st.org||{div:'',q:'',open:{},sub:'tree',edit:false,buf:{}}; st.org.sub='saran'; if(st.tab==='org') rer(); }); }
-  var SV_JENIS={atasan:['Atasan','swap'],pemegang:['Pemegang','users'],judul:['Nama posisi','pencil'],baru:['Posisi baru','plus'],cek:['Perlu dicek','ban']};
+  var SV_JENIS={acting:['Acting','up'],rangkap:['Rangkap jabatan','swap'],atasan:['Atasan','swap'],pemegang:['Pemegang','users'],judul:['Nama posisi','pencil'],baru:['Posisi baru','plus'],cek:['Perlu dicek','ban']};
   function svBody(){ var D=H(), S=D.saranStruktur, f=st.org; f.sv=f.sv||{open:{},edit:{},lihat:'baru'};
     var imp=h('button',{class:'btn primary',id:'sv-impor',onclick:svImpor},ic('up'),S?'Impor ulang dari Visio':'Impor file Visio (.vsdx)');
     if(!S||!S.items) return h('div',{class:'card x stack'},h('h3',{class:'sec-h'},'Saran struktur dari Visio'),h('p',null,'Unggah file struktur Visio (.vsdx). Sistem membandingkannya dengan data posisi di hub lalu menyusun saran per departemen: atasan berbeda, pemegang berbeda, nama posisi berbeda, dan posisi yang belum ada. Kamu tinggal Terima atau Tolak satu per satu.'),h('div',{class:'row'},imp));
@@ -4664,10 +4733,10 @@ var TM = (function(){
     function putus(L,status){ var E=f.sv.edit; return save(function(X){ var S2=X.saranStruktur, gagal=[]; L.forEach(function(i0){ var it=S2.items.filter(function(x){ return x.id===i0.id; })[0]; if(!it||it.status!=='baru') return;
         if(status==='terima'&&it.jenis!=='cek'){ try{ svTerap(X,it,E[it.id]); }catch(e){ gagal.push(it.teks+' → '+e.message); return; } } it.status=status; it.at=new Date().toISOString(); if(E[it.id]){ it.edit=E[it.id]; } });
         if(gagal.length) setTimeout(function(){ toast('Sebagian tidak bisa diterapkan: '+gagal.join(' | '),true); },300); },'Saran struktur: '+status,status==='terima'?'Saran diterapkan.':'Saran ditolak.'); }
-    function baris(i){ var j=SV_JENIS[i.jenis]||['Saran','list'], E=f.sv.edit[i.id]=f.sv.edit[i.id]||{}, ub=i.status==='baru'&&(i.jenis==='pemegang'||i.jenis==='baru'||i.jenis==='judul');
+    function baris(i){ var j=SV_JENIS[i.jenis]||['Saran','list'], E=f.sv.edit[i.id]=f.sv.edit[i.id]||{}, ub=i.status==='baru'&&(i.jenis==='acting'&&i.mode==='hub'||i.jenis==='pemegang'||i.jenis==='baru'||i.jenis==='judul'||i.jenis==='rangkap');
       return h('div',{class:'svrow'+(i.status!=='baru'?' done':''),'data-sv':i.id},h('div',{class:'svk'},h('span',{class:'chip svj-'+i.jenis},ic(j[1]),j[0]),i.tebak?h('span',{class:'chip warn',title:'Garis atasan di Visio tidak tersambung; atasan ditebak dari posisi kotak.'},'atasan ditebak'):null),
         h('div',{class:'svt'},h('p',null,i.teks),h('p',{class:'sub2'},'Visio ('+i.hal+'): '+(i.vnama||'—')+' · '+i.vjudul+(i.vatasan?' · atasan: '+i.vatasan:'')),
-          ub?h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},(i.jenis!=='judul')?h('input',{class:'input sm',placeholder:'Nama pemegang (kosong = Vacant)',value:E.nama!=null?E.nama:(i.nama||''),oninput:function(e){ E.nama=e.target.value; }}):null,(i.jenis!=='pemegang')?h('input',{class:'input sm',placeholder:'Nama posisi',value:E.judul!=null?E.judul:(i.judul||''),oninput:function(e){ E.judul=e.target.value; }}):null):null),
+          ub?h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},i.jenis==='acting'?h('input',{class:'input sm',placeholder:'Posisi definitif '+i.nama+' (mis. Marketing Manager)',value:E.definitif!=null?E.definitif:(i.definitif||''),oninput:function(e){ E.definitif=e.target.value; }}):null,(i.jenis==='pemegang'||i.jenis==='baru')?h('label',{class:'row',style:'gap:6px;font-size:13px'},h('input',{type:'checkbox',checked:E.rangkap?true:null,onchange:function(e){ E.rangkap=e.target.checked; }}),'Rangkap (tetap pegang posisi lamanya)'):null,(i.jenis!=='judul'&&i.jenis!=='rangkap'&&i.jenis!=='acting')?h('input',{class:'input sm',placeholder:'Nama pemegang (kosong = Vacant)',value:E.nama!=null?E.nama:(i.nama||''),oninput:function(e){ E.nama=e.target.value; }}):null,(i.jenis!=='pemegang')?h('input',{class:'input sm',placeholder:'Nama posisi',value:E.judul!=null?E.judul:(i.judul||''),oninput:function(e){ E.judul=e.target.value; }}):null):null),
         h('div',{class:'sva'},i.status==='baru'?[h('button',{class:'btn sm primary',onclick:function(){ putus([i],'terima'); }},ic('check'),i.jenis==='cek'?'Sudah dicek':'Terima'),i.jenis==='cek'?null:h('button',{class:'btn sm ghost',onclick:function(){ putus([i],'tolak'); }},'Tolak')]:h('span',{class:'chip '+(i.status==='terima'?'ok':'')},i.status==='terima'?'Diterima':'Ditolak'))); }
     var list=depts.map(function(d){ var L=grup[d], p=L.filter(function(i){ return i.status==='baru'; }), op=f.sv.open[d]!=null?f.sv.open[d]:false, tampil=f.sv.lihat==='baru'?p:L; if(f.sv.lihat==='baru'&&!p.length) return null;
       return h('div',{class:'card x svdept'+(p.length?'':' ok')},h('button',{class:'svhead',onclick:function(){ f.sv.open[d]=!op; rer(); }},h('b',null,d),h('span',{class:'chip '+(p.length?'warn':'ok')},p.length?p.length+' belum dicek':'Sudah dikonfirmasi'),h('span',{class:'sub2'},L.length+' saran'),h('span',{class:'svcar'},op?'▴':'▾')),
@@ -4676,7 +4745,7 @@ var TM = (function(){
         h('p',{class:'chip warn',style:'white-space:normal'},'Data Visio bisa sudah tidak berlaku (orang resign/mutasi). Cek satu per satu; nama dan posisi bisa diubah sebelum Terima. Tidak ada yang berubah sampai kamu klik Terima.'),
         h('div',{class:'tabs2 show'},[['baru','Belum dicek'],['semua','Semua']].map(function(t){ return h('button',{class:f.sv.lihat===t[0]?'on':'',onclick:function(){ f.sv.lihat=t[0]; rer(); }},t[1]); }))),
       sisa||f.sv.lihat!=='baru'?h('div',{class:'stack'},list):h('div',{class:'card x'},h('p',null,'Semua saran sudah dicek. 🎉'))); }
-  return {view:view,unlocked:unlocked,setUnlocked:setUnlocked,pull:pull,state:st,reload:function(){ st.loaded=false; },svBuat:svBuat,svSimpan:svSimpan,svBaca:svBaca};
+  return {view:view,unlocked:unlocked,setUnlocked:setUnlocked,pull:pull,state:st,reload:function(){ st.loaded=false; },svBuat:svBuat,svSimpan:svSimpan,svBaca:svBaca,svTerap:svTerap};
 })();
 
 /* ===== Pengaturan: Library kompetensi, daftar level, kompetensi teknis, backup ===== */
