@@ -1107,6 +1107,7 @@ details.grp+details.grp{margin-top:0}
 .vtree .vsekc .vtx b{font-size:12px}.vtree .vsekc .vtx span{font-size:11.5px}
 .vtree .vsekc.vac{border-style:dashed;background:#FFFBF0}.vtree .vsekc.vac .vic{background:#fff;color:#C08A00;box-shadow:0 0 0 2px #F2C46A}
 .vtree .vsekc .vtx b{color:#0B1B3F!important}.vtree .vsekc .vtx span{color:#475569!important}
+.vnode.dir.vac .vcard,.vnode.md.vac .vcard{background:#FFFBF0!important;color:#0B1B3F!important;border-color:#F2C46A}.vnode.dir.vac .vtx span,.vnode.dir.vac .vtx small{color:#64748b!important}
 
 </style>
 </head>
@@ -3918,11 +3919,18 @@ var TM = (function(){
       h('div',{class:'grid2'},h('div',{class:'field'},h('label',null,'Alasan'),sel_(['Resign','Mutasi/Promosi','Habis kontrak','Lainnya'],o.alasan,function(v){ o.alasan=v; })),h('div',{class:'field'},h('label',null,'Tanggal'),h('input',{class:'input',type:'date',value:o.tgl,oninput:function(e){ o.tgl=e.target.value; }}))),
       h('button',{class:'btn danger',id:'btn-vacant-ok',onclick:function(){ tutup(); save(function(X){ MD.vacate(X,p.id,o.alasan,o.tgl); MD.logH(X,'Vacant '+p.id+' ('+o.alasan+')'); },'Vacant '+p.id,'Posisi sekarang Vacant.'); }},'Jadikan Vacant')]); }
   function isiDlg(p){ var D=H(), o={mode:'baru',nik:'',nama:'',pilih:''}, tutup, free=people().filter(function(x){ return x.status!=='resign'&&(!x.pos||x.tanpaPosisi); });
-    var fNew=h('div',{class:'grid2'},h('div',{class:'field'},h('label',null,'NIK'),h('input',{class:'input',oninput:function(e){ o.nik=e.target.value.trim(); }})),h('div',{class:'field'},h('label',null,'Nama'),h('input',{class:'input',oninput:function(e){ o.nama=e.target.value; }})));
+    var fNew=h('div',{class:'grid2'},h('div',{class:'field'},h('label',null,'NIK (kosongkan bila belum ada)'),h('input',{class:'input',id:'isi-nik',oninput:function(e){ o.nik=e.target.value.trim(); }})),h('div',{class:'field'},h('label',null,'Nama'),h('input',{class:'input',id:'isi-nama',oninput:function(e){ o.nama=e.target.value; }})));
     var fOld=h('div',{class:'field'},h('label',null,'Pilih orang tanpa posisi / data lama'),h('select',{class:'select',onchange:function(e){ o.pilih=e.target.value; }},h('option',{value:''},'– pilih –'),free.map(function(x){ return h('option',{value:x.nik},x.nama+' ('+x.nik+')'); })));
     tutup=modal('Isi posisi '+p.judul,[h('div',{class:'tabs2 show'},h('button',{class:'on',onclick:function(e){ o.mode='baru'; e.target.className='on'; e.target.nextSibling.className=''; fNew.hidden=false; fOld.hidden=true; }},'Karyawan baru'),h('button',{onclick:function(e){ o.mode='ada'; e.target.className='on'; e.target.previousSibling.className=''; fNew.hidden=true; fOld.hidden=false; }},'Pilih dari data')),fNew,(fOld.hidden=true,fOld),
-      h('button',{class:'btn primary',onclick:function(){ if(o.mode==='baru'&&(!o.nik||!o.nama.trim())){ toast('Isi NIK dan nama.',true); return; } if(o.mode==='ada'&&!o.pilih){ toast('Pilih orangnya.',true); return; } tutup();
-        save(function(X){ var per=o.mode==='baru'?(X.people[o.nik]||MD.ensurePerson(X,{nik:o.nik,nama:MD.tcase(o.nama)})):X.people[o.pilih]; MD.assign(X,p.id,per); MD.logH(X,'Isi posisi '+p.id+' oleh '+per.nama); },'Isi posisi '+p.id,'Posisi terisi.'); }},'Simpan')]); }
+      h('button',{class:'btn primary',onclick:function(){ if(o.mode==='baru'&&!o.nama.trim()){ toast('Isi nama.',true); return; } if(o.mode==='ada'&&!o.pilih){ toast('Pilih orangnya.',true); return; }
+        if(o.mode==='baru'&&nikKosong(o.nik)) o.nik='';
+        if(o.mode==='baru'&&o.nik){ var ada=D.people[o.nik]; if(ada&&MD.nrm(ada.nama)!==MD.nrm(o.nama)){ var pp=ada.pos&&MD.posById(D,ada.pos); toast('NIK '+o.nik+' sudah dipakai '+ada.nama+(pp?' ('+pp.judul+')':'')+'. Periksa NIK, atau kosongkan bila belum ada.',true); return; }
+          if(ada&&ada.pos&&ada.pos!==p.id&&ada.status!=='resign'){ var pq=MD.posById(D,ada.pos); if(pq&&!confirm(ada.nama+' saat ini memegang '+pq.judul+'. Pindahkan ke '+p.judul+'? Posisi lamanya akan menjadi Vacant.')) return; } }
+        tutup();
+        save(function(X){ var per=o.mode==='baru'?(o.nik&&X.people[o.nik]?X.people[o.nik]:orangBaru(X,o.nik||baruTmp(X),MD.tcase(o.nama))):X.people[o.pilih]; MD.assign(X,p.id,per); MD.logH(X,'Isi posisi '+p.id+' oleh '+per.nama); },'Isi posisi '+p.id,'Posisi terisi.'); }},'Simpan')]); }
+  function nikKosong(n){ n=String(n==null?'':n).trim(); return !n||/^[-–—_.0\s]+$/.test(n)||/^(n\/?a|na|tidak ada|belum ada|kosong|nil|null)$/i.test(n); }
+  function orangBaru(X,nik,nama,doj){ return X.people[nik]={nik:nik,nama:nama||'(tanpa nama)',pos:null,status:'aktif',doj:doj||'',asesmen:[],idp:[],coach:[],training:[],tanpaPosisi:true}; }
+  function baruTmp(X){ var k; do{ k='TMP-'+Math.random().toString(36).slice(2,8).toUpperCase(); }while(X.people[k]); return k; }
   function hubungkanDlg(per){ var D=H(), vac=D.pos.filter(function(p){ return !p.holder; }), o={pid:''}, tutup;
     tutup=modal('Hubungkan '+per.nama+' ke posisi',[h('p',{class:'sub2'},'Pilih posisi vacant. Untuk posisi yang sudah terisi, buka posisinya lalu "Ganti pemegang".'),h('select',{class:'select',onchange:function(e){ o.pid=e.target.value; }},h('option',{value:''},'– pilih posisi vacant –'),vac.map(function(p){ return h('option',{value:p.id},p.id+' · '+p.judul+' · '+p.dept); })),
       h('button',{class:'btn primary',onclick:function(){ if(!o.pid) return; tutup(); save(function(X){ MD.assign(X,o.pid,X.people[per.nik]); },'Hubungkan '+per.nik,'Terhubung ke posisi.'); }},'Hubungkan')]); }
@@ -4386,7 +4394,7 @@ var TM = (function(){
             R.kary.forEach(function(r){ var p=MD.posById(X,r.pid), di=MD.deptInfo(X,r.dept), lv=POS.indexOf(r.lvl)>=0?r.lvl:(r.lvl||'Staff');
               if(!p){ p={id:r.pid,judul:r.judul,dept:r.dept,divisi:di.divisi||r.div||'Non Commercial',entitas:di.entitas||window.OFFENT||'asiatop',segmen:di.segmen||'',level:lv,levelCek:false,holder:null,riwayat:[],ipm:null,jobdesk:null}; X.pos.push(p); if(!di.nama) X.master.dept.push({nama:r.dept,divisi:p.divisi,entitas:p.entitas,segmen:''}); }
               else { p.judul=r.judul; if(r.dept){ p.dept=r.dept; p.divisi=di.divisi||p.divisi; } p.level=lv; p.levelCek=false; }
-              if(r.nik){ var per=X.people[r.nik]||MD.ensurePerson(X,{nik:r.nik,nama:r.nama,pid:r.pid,doj:r.doj}); if(r.nama) per.nama=r.nama; if(r.doj) per.doj=r.doj; if(!(p.holder&&p.holder.nik===r.nik)) MD.assign(X,r.pid,per,r.doj||''); else p.holder.nama=per.nama; }
+              if(r.nik&&nikKosong(r.nik)){ var hp=p.holder&&X.people[p.holder.nik]; r.nik=hp&&MD.nrm(hp.nama)===MD.nrm(r.nama)?hp.nik:baruTmp(X); } if(r.nik){ var per=X.people[r.nik]||orangBaru(X,r.nik,r.nama,r.doj); if(r.nama) per.nama=r.nama; if(r.doj) per.doj=r.doj; if(!(p.holder&&p.holder.nik===r.nik)) MD.assign(X,r.pid,per,r.doj||''); else p.holder.nama=per.nama; }
               else if(p.holder) MD.vacate(X,r.pid,'Dikosongkan lewat template database',new Date().toISOString().slice(0,10)); });
             var st=R.kary.filter(function(r){ return r.ats; }).map(function(r){ return {pid:r.pid,ats:r.ats}; }); var z=st.length?MD.applyStruktur(X,st):{ubah:0};
             var jd={}; R.jd.forEach(function(r){ var p=MD.posById(X,r.pid); if(!p) return; if(!jd[p.id]){ jd[p.id]=1; p.jobdesk={items:[],link:(p.jobdesk&&p.jobdesk.link)||'',at:nowIso()}; } String(r.jd).split(/\n/).map(function(s){ return s.replace(/^[-•*\d.)\s]+/,'').trim(); }).filter(Boolean).forEach(function(s){ p.jobdesk.items.push(s); }); });
