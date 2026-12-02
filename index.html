@@ -1108,6 +1108,20 @@ details.grp+details.grp{margin-top:0}
 .vtree .vsekc.vac{border-style:dashed;background:#FFFBF0}.vtree .vsekc.vac .vic{background:#fff;color:#C08A00;box-shadow:0 0 0 2px #F2C46A}
 .vtree .vsekc .vtx b{color:#0B1B3F!important}.vtree .vsekc .vtx span{color:#475569!important}
 .vnode.dir.vac .vcard,.vnode.md.vac .vcard{background:#FFFBF0!important;color:#0B1B3F!important;border-color:#F2C46A}.vnode.dir.vac .vtx span,.vnode.dir.vac .vtx small{color:#64748b!important}
+.svdept{padding:0;overflow:hidden}
+.svdept .svhead{display:flex;align-items:center;gap:10px;width:100%;padding:14px 18px;background:none;border:0;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.svdept .svhead b{flex:1}
+.svdept>.stack{padding:0 18px 16px}
+.svdept.ok .svhead b{opacity:.75}
+.svrow{display:grid;grid-template-columns:150px 1fr auto;gap:12px;align-items:start;padding:12px;border:1px solid var(--line,#E4E8F0);border-radius:12px;background:#fff}
+.svrow.done{opacity:.6}
+.svrow .svk{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.svrow .svt p{margin:0 0 4px}
+.svrow .sva{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.svrow .input.sm{padding:6px 10px;font-size:13px;min-width:200px;flex:1}
+.chip.svj-atasan{background:#E8F0FF;color:#1D4ED8}.chip.svj-pemegang{background:#E9F8EF;color:#15803D}.chip.svj-judul{background:#FFF4E0;color:#B45309}.chip.svj-baru{background:#F3E8FF;color:#7E22CE}.chip.svj-cek{background:#FDECEC;color:#B91C1C}
+@media (max-width:760px){.svrow{grid-template-columns:1fr}.svrow .sva{justify-content:flex-start}}
+.svdept .svcar{font-size:16px;opacity:.6}
 
 </style>
 </head>
@@ -4103,9 +4117,10 @@ var TM = (function(){
       sub.length?h('div',null,h('small',{class:'dim'},'Bawahan langsung ('+sub.length+')'+(tim.length>sub.length?' · total tim '+tim.length:'')),h('div',{class:'stack',style:'gap:0'},sub.map(lnk))):h('small',{class:'dim'},'Tidak ada bawahan langsung.')); }
   function vOrg(){ var D=H(), P=D.pos, f=st.org=st.org||{div:'',q:'',open:{},sub:'tree',edit:false,buf:{}}, ids={}, kids={};
     f.buf=f.buf||{}; if(!f.sub) f.sub='tree';
-    var subTabs=h('div',{class:'tabs2 show'},[['tree','Pohon struktur'],['visual','Bagan visual'],['master','Divisi & departemen']].map(function(t){ return h('button',{class:f.sub===t[0]?'on':'',id:'orgsub-'+t[0],onclick:function(){ f.sub=t[0]; rer(); }},t[1]); }));
-    var head=h('div',{class:'pagehead row between'},h('div',null,h('span',{class:'eyebrow'},'Struktur & Master'),h('h1',null,f.sub==='master'?'Divisi & departemen':f.sub==='visual'?'Bagan struktur':'Struktur organisasi'),h('p',null,f.sub==='master'?'Atur divisi, area, dan entitas per departemen. Perubahan diterapkan ke semua posisi di departemen tersebut.':f.sub==='visual'?'Bagan dari Managing Director ke bawah. Pilih departemen untuk melihat jalurnya; klik kartu untuk profil dan mengubah posisi.':'Berbasis posisi. Puncaknya Managing Director. Klik Mode edit untuk mengubah atasan, jabatan, dan level langsung di pohon.')),
+    var subTabs=h('div',{class:'tabs2 show'},[['tree','Pohon struktur'],['visual','Bagan visual'],['master','Divisi & departemen'],['saran','Saran Visio'+(D.saranStruktur&&D.saranStruktur.items?' ('+D.saranStruktur.items.filter(function(i){ return i.status==='baru'; }).length+')':'')]].map(function(t){ return h('button',{class:f.sub===t[0]?'on':'',id:'orgsub-'+t[0],onclick:function(){ f.sub=t[0]; rer(); }},t[1]); }));
+    var head=h('div',{class:'pagehead row between'},h('div',null,h('span',{class:'eyebrow'},'Struktur & Master'),h('h1',null,f.sub==='saran'?'Saran struktur':f.sub==='master'?'Divisi & departemen':f.sub==='visual'?'Bagan struktur':'Struktur organisasi'),h('p',null,f.sub==='saran'?'Bandingkan struktur dari file Visio dengan data hub, lalu konfirmasi per departemen.':f.sub==='master'?'Atur divisi, area, dan entitas per departemen. Perubahan diterapkan ke semua posisi di departemen tersebut.':f.sub==='visual'?'Bagan dari Managing Director ke bawah. Pilih departemen untuk melihat jalurnya; klik kartu untuk profil dan mengubah posisi.':'Berbasis posisi. Puncaknya Managing Director. Klik Mode edit untuk mengubah atasan, jabatan, dan level langsung di pohon.')),
       f.sub==='tree'?h('div',{class:'row'},h('button',{class:'btn '+(f.edit?'primary':'soft'),id:'btn-org-edit',onclick:function(){ f.edit=!f.edit; f.buf={}; rer(); }},ic('pencil'),f.edit?'Selesai edit':'Mode edit'),h('button',{class:'btn ghost',onclick:impStruktur},ic('up'),'Import'),h('button',{class:'btn ghost',onclick:eksporOrg},ic('down'),'Excel')):null);
+    if(f.sub==='saran') return h('div',{class:'stack'},head,subTabs,svBody());
     if(f.sub==='master') return h('div',{class:'stack'},head,subTabs,mstBody());
     if(f.sub==='visual') return h('div',{class:'stack'},head,subTabs,bagan(D,f));
     P.forEach(function(p){ ids[p.id]=p; });
@@ -4546,7 +4561,122 @@ var TM = (function(){
         h('button',{class:'btn ghost',onclick:function(){ if(!H()) return; save(function(X){ X.migrasiV1=null; },'Reset migrasi',false).then(function(){ return migrasi(); }).then(function(){ toast('Data Tools Competency lama dimigrasikan ulang.'); rer(); }); }},'Migrasi ulang data lama')))); }
   function restore(){ bacaFile('.json',function(buf){ try{ var d=JSON.parse(new TextDecoder().decode(buf)); if(!d||!d.pos||!d.people) throw 0; if(!confirm('Ganti seluruh database dengan isi backup ini ('+d.pos.length+' posisi)?')) return; save(function(){ return d; },'Pulihkan backup','Database dipulihkan.'); }catch(e){ toast('Berkas backup tidak valid.',true); } }); }
 
-  return {view:view,unlocked:unlocked,setUnlocked:setUnlocked,pull:pull,state:st,reload:function(){ st.loaded=false; }};
+  /* ===== Saran struktur dari file Visio (.vsdx) ===== */
+  var SV_KOSONG=/^(-+|vacant|tbc|kosong|n\/?a|)$/i;
+  function svTok(s){ s=' '+String(s||'').toLowerCase().replace(/\(.*?\)/g,' ').replace(/[^a-z0-9& ]+/g,' ')+' ';
+    var A={spv:'supervisor',mgr:'manager',mgt:'magetan',sby:'surabaya',bs:'business strategic',bsm:'business strategic manager',ka:'key account',divhead:'division head',hc:'hc',scd:'supply chain distribution',scm:'supply chain',fal:'finance accounting legal',faal:'finance accounting audit legal',intelegence:'intelligence',asisstant:'assistant',administrasion:'administration',marcomm:'marketing communication',analis:'analyst',gm:'general manager',asm:'area sales manager',rsm:'regional sales manager',nsm:'national sales manager',ka:'key account',mt:'modern trade'};
+    return s.split(/\s+/).filter(Boolean).map(function(w){ return A[w]||w; }).join(' ').split(' ').filter(function(w){ return w&&['&','and','of','dan','the','reg'].indexOf(w)<0; }); }
+  function svEnt(T){ return T.indexOf('asw')>=0?'asw':T.indexOf('ina')>=0||T.indexOf('inafood')>=0?'ina':''; }
+  function svNum(T){ return T.filter(function(w){ return /^\d+$/.test(w); }).join(','); }
+  function svSim(a,b){ var A=svTok(a), B=svTok(b); if(!A.length||!B.length) return 0; var ea=svEnt(A), eb=svEnt(B); if(ea&&eb&&ea!==eb) return 0; var na=svNum(A), nb=svNum(B); if(na&&nb&&na!==nb) return 0; var sb={}; B.forEach(function(w){ sb[w]=1; }); var n=0, seen={}; A.forEach(function(w){ if(sb[w]&&!seen[w]){ seen[w]=1; n++; } });
+    var ua={}; A.forEach(function(w){ ua[w]=1; }); var la=Object.keys(ua).length, lb=Object.keys(sb).length; var un={}; Object.keys(ua).concat(Object.keys(sb)).forEach(function(w){ un[w]=1; }); return n/Object.keys(un).length*0.7+n/Math.min(la,lb)*0.3; }
+  function svLev(a,b){ if(Math.abs(a.length-b.length)>1) return 9; var d=[], i, j; for(i=0;i<=a.length;i++){ d[i]=[i]; } for(j=1;j<=b.length;j++) d[0][j]=j; for(i=1;i<=a.length;i++) for(j=1;j<=b.length;j++) d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1)); return d[a.length][b.length]; }
+  function svMirip(a,b){ var A=svNama(a).split(' '), B=svNama(b).split(' '), n=0, pj=false; A.forEach(function(w){ if(w.length<2) return; var hit=B.some(function(v){ return v===w||(w.length>=4&&v.length>=4&&svLev(w,v)<=1); }); if(hit){ n++; if(w.length>=5) pj=true; } }); return n>=2||pj; }
+  function svNama(s){ return MD.nrm(String(s||'').replace(/\((acting|pjs|plt)\)/ig,'').replace(/[.,]/g,' ')); }
+  function svCariOrang(D,nama){ var n=svNama(nama), t=n.split(' '); if(!n) return null; var L=Object.keys(D.people).map(function(k){ return D.people[k]; }).filter(function(p){ return p.status!=='resign'; });
+    var ex=L.filter(function(p){ return svNama(p.nama)===n; }); if(ex.length) return ex[0];
+    var t2=t.filter(function(w){ return w.length>1; }); if(!t2.length) return null;
+    var c=L.filter(function(p){ var u=svNama(p.nama).split(' ').filter(function(w){ return w.length>1; }); if(t2.length>=2) return t2.every(function(w){ return u.indexOf(w)>=0; })||(u.length>=2&&u.every(function(w){ return t2.indexOf(w)>=0; })); return u[0]===t2[0]||(t2[0].length>=5&&u.indexOf(t2[0])>=0); });
+    return c.length===1?c[0]:null; }
+  function svPosJudul(D,judul){ var best=null, sk=0; D.pos.forEach(function(p){ var s=svSim(p.judul,judul); if(s>sk||(s===sk&&best&&best.holder&&!p.holder)){ sk=s; best=p; } }); return best&&sk>=(best.holder?0.75:0.6)?best:null; }
+  /* nodes: [{hal,id,nama,judul,x,y,up,sek}] → isi up yang kosong secara geometris (kolom yang sama, terdekat di atas) */
+  function svInfer(nodes){ var by={}; nodes.forEach(function(n){ by[n.hal+'#'+n.id]=n; });
+    nodes.forEach(function(n){ n.asli=!!n.up; });
+    nodes.forEach(function(n){ if(n.asli||n.sek||n.x==null) return; var c=nodes.filter(function(m){ return m.hal===n.hal&&m!==n&&!m.sek&&m.x!=null&&Math.abs(m.x-n.x)<0.35&&m.y>n.y; }).sort(function(a,b){ return a.y-b.y; });
+      var lk=c.filter(function(m){ return m.asli; })[0]; if(!lk) return; var sama=MD.guessLevel(lk.judul)[0]===MD.guessLevel(n.judul)[0]&&lk.up; n.up=sama?lk.up:lk.id; n.tebak=true; });
+    nodes.forEach(function(n){ if(!n.sek||n.x==null) return; var c=nodes.filter(function(m){ return m.hal===n.hal&&!m.sek&&m.x!=null&&Math.abs(m.y-n.y)<0.5&&!SV_KOSONG.test(m.nama||''); }).sort(function(a,b){ return (Math.abs(a.y-n.y)+Math.abs(a.x-n.x)/10)-(Math.abs(b.y-n.y)+Math.abs(b.x-n.x)/10); })[0]; if(c) n.up=c.id; });
+    return nodes; }
+  function svBuat(D,nodes,sumber){ svInfer(nodes); var by={}, out=[], kunci={}; nodes.forEach(function(n){ by[n.hal+'#'+n.id]=n; });
+    var posNode={}; function posDari(n){ if(!n) return null; var k=n.hal+'#'+n.id; if(k in posNode) return posNode[k]; posNode[k]=null; var p=null;
+      if(n.nama&&!SV_KOSONG.test(n.nama)){ var o=svCariOrang(D,n.nama); if(o&&o.pos) p=MD.posById(D,o.pos); }
+      if(!p&&n.judul) p=svPosJudul(D,n.judul); if(!p&&/managing director/i.test(n.judul||'')) p='BOD'; return posNode[k]=p; }
+    function deptOf(p,q,n){ return (p&&p!=='BOD'&&(p.dept||(posIdx(p.level)>=posIdx('Division Head')?'Direksi':'')))||(q&&q!=='BOD'&&(q.dept||'Direksi'))||(p==='BOD'||q==='BOD'?'Direksi':'Visio: '+(n?n.hal:'lainnya')); }
+    function tambah(it){ var k=[it.jenis,it.pos||'',it.ke||'',svNama(it.nama),MD.nrm(it.judul)].join('|'); if(kunci[k]) return; kunci[k]=1; it.id='SV'+(out.length+1); it.status='baru'; out.push(it); }
+    function lbl(p){ return p==='BOD'?'Managing Director':p?(p.judul+(p.holder?' ('+p.holder.nama+')':' (Vacant)')):'(atasan belum ditemukan di hub)'; }
+    nodes.forEach(function(n){ if(/managing director/i.test(n.judul||'')) return; var par=n.up?by[n.hal+'#'+n.up]:null, pp=posDari(par), kosong=SV_KOSONG.test(n.nama||'');
+      var ppId=pp==='BOD'?'BOD':pp?pp.id:'', base={hal:n.hal,vnama:kosong?'':n.nama,vjudul:n.judul,vatasan:par?((SV_KOSONG.test(par.nama||'')?'':par.nama+' · ')+par.judul):'',tebak:!!n.tebak};
+      if(n.sek){ if(!pp) return; var sk=D.pos.filter(function(q){ return q.atasan===ppId&&/secretary|sekretaris|assistant|asisten/i.test(q.judul)&&(ppId!=='BOD'||/managing director/i.test(q.judul)||!/\b(of|untuk)\b/i.test(q.judul)); }), jd=(/assist|asis/i.test(n.judul)?'Assistant of ':'Secretary of ')+(pp==='BOD'?'Managing Director':pp.judul);
+        var ada=sk.filter(function(q){ return q.holder&&svNama(q.holder.nama)===svNama(n.nama); })[0]; if(ada) return; var lain=sk.filter(function(q){ return /assist|asis/i.test(n.judul)===/assist|asis/i.test(q.judul); })[0];
+        if(lain) tambah(Object.assign({},base,{jenis:'pemegang',dept:deptOf(pp),pos:lain.id,nama:n.nama,judul:lain.judul,teks:lain.judul+': di Visio dipegang '+n.nama+', di hub '+(lain.holder?lain.holder.nama:'Vacant')+'.'}));
+        else tambah(Object.assign({},base,{jenis:'baru',sek:true,dept:deptOf(pp),ke:ppId,nama:n.nama,judul:jd,level:'Staff',teks:'Tambah posisi '+jd+' dipegang '+n.nama+' (di samping '+lbl(pp)+').'})); return; }
+      var o=kosong?null:svCariOrang(D,n.nama), p=o&&o.pos?MD.posById(D,o.pos):null;
+      if(p){ var d=deptOf(p,pp,n);
+        var lvH=MD.guessLevel(p.judul)[0], lvV=MD.guessLevel(n.judul)[0];
+        if(lvH!==lvV&&!/secretary/i.test(p.judul)||(posIdx(lvV)>=posIdx('Manager')&&svSim(p.judul,n.judul)<0.3)) tambah(Object.assign({},base,{jenis:'judul',dept:d,pos:p.id,nama:o.nama,judul:n.judul,dari:p.judul,teks:o.nama+': nama posisi di hub "'+p.judul+'", di Visio "'+n.judul+'".'}));
+        if(pp&&ppId!==p.id&&ppId!==(p.atasan||'')) tambah(Object.assign({},base,{jenis:'atasan',dept:d,pos:p.id,ke:ppId,nama:o.nama,teks:o.nama+' ('+p.judul+'): atasan di hub '+(p.atasan?lbl(p.atasan==='BOD'?'BOD':MD.posById(D,p.atasan)):'belum diisi')+', di Visio '+lbl(pp)+'.'}));
+        return; }
+      var q=svPosJudul(D,n.judul), d2=deptOf(q,pp,n);
+      if(kosong){ if(q&&q.holder) tambah(Object.assign({},base,{jenis:'cek',dept:d2,pos:q.id,teks:q.judul+': di Visio tertulis '+(n.nama||'kosong')+', di hub dipegang '+q.holder.nama+'. Cek apakah masih menjabat.'}));
+        else if(!q) tambah(Object.assign({},base,{jenis:'baru',dept:d2,ke:ppId,nama:'',judul:n.judul,teks:'Posisi "'+n.judul+'" ada di Visio (kosong) tapi belum ada di hub. Tambahkan sebagai Vacant di bawah '+lbl(pp)+'?'}));
+        return; }
+      if(o&&!o.pos&&q&&!q.holder){ tambah(Object.assign({},base,{jenis:'pemegang',dept:d2,pos:q.id,nama:o.nama,nik:o.nik,judul:q.judul,teks:q.judul+' (Vacant di hub): di Visio dipegang '+n.nama+'.'})); return; }
+      if(q&&q.holder&&svMirip(q.holder.nama,n.nama)) return;
+      if(q) tambah(Object.assign({},base,{jenis:'pemegang',dept:d2,pos:q.id,nama:n.nama,nik:o?o.nik:'',judul:q.judul,teks:q.judul+': di hub '+(q.holder?'dipegang '+q.holder.nama:'Vacant')+', di Visio '+n.nama+'.'}));
+      else tambah(Object.assign({},base,{jenis:'baru',dept:d2,ke:ppId,nama:n.nama,nik:o?o.nik:'',judul:n.judul,teks:n.nama+' ('+n.judul+') ada di Visio tapi belum ada di hub. Tambah posisi di bawah '+lbl(pp)+'?'})); });
+    return {sumber:sumber||'Visio',dibuat:new Date().toISOString(),items:out}; }
+  function svTerap(X,it,edit){ edit=edit||{}; var nama=edit.nama!=null?String(edit.nama).trim():it.nama, judul=edit.judul!=null?String(edit.judul).trim():it.judul, tgl=new Date().toISOString().slice(0,10);
+    function orang(){ if(!nama) return null; var o=(it.nik&&X.people[it.nik]&&svNama(X.people[it.nik].nama)===svNama(nama)?X.people[it.nik]:null)||svCariOrang(X,nama); if(o) return o; var k; do{ k='TMP-'+Math.random().toString(36).slice(2,8).toUpperCase(); }while(X.people[k]);
+      return X.people[k]={nik:k,nama:MD.tcase(nama),pos:null,status:'aktif',doj:'',asesmen:[],idp:[],coach:[],training:[],tanpaPosisi:true}; }
+    var p=it.pos?MD.posById(X,it.pos):null; if(it.pos&&!p) throw new Error('Posisi '+it.pos+' sudah tidak ada');
+    if(it.ke&&it.ke!=='BOD'&&!MD.posById(X,it.ke)) throw new Error('Posisi atasan '+it.ke+' sudah tidak ada');
+    if(it.jenis==='atasan') MD.setAtasan(X,p.id,it.ke);
+    else if(it.jenis==='judul'){ if(!judul) throw new Error('Nama posisi kosong'); p.judul=judul; }
+    else if(it.jenis==='pemegang'){ var o=orang(); if(!o) throw new Error('Nama pemegang kosong'); MD.assign(X,p.id,o,tgl); }
+    else if(it.jenis==='baru'){ if(!judul) throw new Error('Nama posisi kosong'); var a=it.ke?(it.ke==='BOD'?null:MD.posById(X,it.ke)):null, dept=it.dept&&!/^Visio:|^Direksi$/.test(it.dept)?it.dept:(a&&a.dept)||'';
+      var np=MD.createPos(X,{judul:judul,dept:dept,level:it.level||null,divisi:a&&a.divisi,entitas:a&&a.entitas,segmen:a&&a.segmen}); np.judul=judul; if(it.sek) np.sekretaris=true; np.atasan=it.ke||'BOD'; if(nama){ var o2=orang(); MD.assign(X,np.id,o2,tgl); } it.posBaru=np.id; }
+    MD.logH(X,'Saran Visio diterima: '+it.teks); }
+  /* baca .vsdx → nodes */
+  function svUnzip(buf){ var b=new Uint8Array(buf), dv=new DataView(buf), e=b.length-22; while(e>0&&dv.getUint32(e,true)!==0x06054b50) e--; if(e<=0) return Promise.reject(new Error('Bukan file .vsdx'));
+    var n=dv.getUint16(e+10,true), o=dv.getUint32(e+16,true), F={}; for(var i=0;i<n;i++){ var m=dv.getUint16(o+10,true), cs=dv.getUint32(o+20,true), fl=dv.getUint16(o+28,true), xl=dv.getUint16(o+30,true), cl=dv.getUint16(o+32,true), lo=dv.getUint32(o+42,true); F[new TextDecoder().decode(b.slice(o+46,o+46+fl))]={m:m,cs:cs,lo:lo}; o+=46+fl+xl+cl; }
+    function rd(nm){ var f=F[nm]; if(!f) return Promise.resolve(''); var a=f.lo+30+dv.getUint16(f.lo+26,true)+dv.getUint16(f.lo+28,true), d=b.slice(a,a+f.cs); if(f.m===0) return Promise.resolve(new TextDecoder().decode(d));
+      return new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text(); }
+    return Promise.resolve({rd:rd,F:F}); }
+  function svBaca(buf){ var Z; return svUnzip(buf).then(function(z){ Z=z; return Promise.all([z.rd('visio/pages/pages.xml'),z.rd('visio/pages/_rels/pages.xml.rels')]); }).then(function(r){
+      var rel={}; (r[1].match(/<Relationship [^>]*>/g)||[]).forEach(function(t){ var id=(t.match(/Id="([^"]+)"/)||[])[1], tg=(t.match(/Target="([^"]+)"/)||[])[1]; if(id) rel[id]=tg; });
+      var pg=new DOMParser().parseFromString(r[0],'application/xml'), L=[].slice.call(pg.getElementsByTagName('Page')).map(function(p){ var rl=p.getElementsByTagName('Rel')[0]; return {nama:p.getAttribute('Name'),file:rel[rl&&(rl.getAttribute('r:id')||rl.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id'))]}; }).filter(function(p){ return p.file; });
+      return Promise.all(L.map(function(p){ return Z.rd('visio/pages/'+p.file).then(function(x){ return svHal(p.nama,x); }); })); }).then(function(H2){ return H2.filter(function(h2){ return h2.nodes.length; }); }); }
+  function svHal(hal,xml){ var doc=new DOMParser().parseFromString(xml,'application/xml'), S={}, C={};
+    [].slice.call(doc.getElementsByTagName('Shape')).forEach(function(s){ var id=s.getAttribute('ID'), ch=[].slice.call(s.children), tx=ch.filter(function(c){ return c.tagName==='Text'; })[0], cell=function(nm){ var c=ch.filter(function(c){ return c.tagName==='Cell'&&c.getAttribute('N')===nm; })[0]; return c?+c.getAttribute('V'):null; };
+      var par=s.parentElement&&s.parentElement.parentElement; S[id]={t:tx?tx.textContent.replace(/\s+/g,' ').trim():'',x:cell('PinX'),y:cell('PinY'),p:par&&par.tagName==='Shape'?par.getAttribute('ID'):null}; });
+    [].slice.call(doc.getElementsByTagName('Connect')).forEach(function(c){ var f=c.getAttribute('FromSheet'); (C[f]=C[f]||{})[c.getAttribute('FromCell')]=c.getAttribute('ToSheet'); });
+    var kids={}, N={}; Object.keys(S).forEach(function(id){ var s=S[id]; if(s.p&&s.t) (kids[s.p]=kids[s.p]||[]).push(s.t); });
+    Object.keys(S).forEach(function(id){ var s=S[id]; if(s.p) return; var t=kids[id]||(s.t?[s.t]:null); if(!t) return; var n={hal:hal,id:id,x:s.x,y:s.y}, m;
+      if(t.length>=2){ n.nama=t[t.length-2]; n.judul=t[t.length-1]; }
+      else if((m=/^(secretary|sekretaris|asisstant|assistant|assiatant|asisten)\s+(.+)$/i.exec(t[0]))){ n.sek=true; n.judul=/sec|sek/i.test(m[1])?'Secretary':'Assistant'; n.nama=m[2]; }
+      else if((m=/^(.*?\b(?:director|head|manager))\s+([A-Z][a-z].*)$/.exec(t[0]))){ n.judul=m[1]; n.nama=m[2]; } else return;
+      if(/^(address|e-?mail|telephone)$/i.test(n.nama)) return; N[id]=n; });
+    Object.keys(C).forEach(function(k){ var a=C[k].BeginX, b2=C[k].EndX; if(!a||!b2||!N[a]||!N[b2]) return; var hi=N[a].y>=N[b2].y?N[a]:N[b2], lo=hi===N[a]?N[b2]:N[a]; if(hi.y!==lo.y&&!lo.up&&!lo.sek) lo.up=hi.id; });
+    return {hal:hal,nodes:Object.keys(N).map(function(k){ return N[k]; })}; }
+  function svImpor(){ bacaFile('.vsdx',function(buf,file){ svBaca(buf).then(function(H2){ if(!H2.length){ toast('Tidak ada kotak struktur bernama di file ini.',true); return; }
+      var pil={}; H2.forEach(function(h2){ pil[h2.hal]=h2.nodes.some(function(n){ return n.nama&&!SV_KOSONG.test(n.nama); }); });
+      var tutup=modal('Saran struktur dari '+file.name,[h('p',{class:'sub2'},'Pilih halaman Visio yang dipakai. Halaman lama/duplikat bisa tidak dicentang. Hasilnya berupa daftar saran per departemen; tidak ada data yang berubah sampai kamu klik Terima.'),
+        h('div',{class:'stack',style:'max-height:320px;overflow:auto'},H2.map(function(h2){ return h('label',{class:'row',style:'gap:8px'},h('input',{type:'checkbox',checked:pil[h2.hal]?true:null,onchange:function(e){ pil[h2.hal]=e.target.checked; }}),h('span',null,h2.hal+' · '+h2.nodes.length+' kotak')); })),
+        h('button',{class:'btn primary',id:'sv-buat',onclick:function(){ var nodes=[]; H2.forEach(function(h2){ if(pil[h2.hal]) nodes=nodes.concat(h2.nodes); }); tutup(); svSimpan(nodes,file.name); }},ic('check'),'Buat saran')]); }).catch(function(e){ toast('Gagal membaca Visio: '+e.message,true); }); }); }
+  function svSimpan(nodes,sumber){ return save(function(X){ var lama=X.saranStruktur, S=svBuat(X,nodes,sumber);
+      if(lama&&lama.items){ var dulu={}; lama.items.forEach(function(i){ if(i.status!=='baru') dulu[i.jenis+'|'+(i.pos||'')+'|'+svNama(i.nama)+'|'+MD.nrm(i.judul)]=i; }); S.items.forEach(function(i){ var d=dulu[i.jenis+'|'+(i.pos||'')+'|'+svNama(i.nama)+'|'+MD.nrm(i.judul)]; if(d){ i.status=d.status; i.at=d.at; } }); }
+      S.konfirmasi=(lama&&lama.konfirmasi)||{}; X.saranStruktur=S; MD.logH(X,'Saran struktur dibuat dari '+sumber+' ('+S.items.length+' saran)'); },'Saran struktur dari Visio','Saran struktur siap: cek per departemen.').then(function(){ st.org=st.org||{div:'',q:'',open:{},sub:'tree',edit:false,buf:{}}; st.org.sub='saran'; if(st.tab==='org') rer(); }); }
+  var SV_JENIS={atasan:['Atasan','swap'],pemegang:['Pemegang','users'],judul:['Nama posisi','pencil'],baru:['Posisi baru','plus'],cek:['Perlu dicek','ban']};
+  function svBody(){ var D=H(), S=D.saranStruktur, f=st.org; f.sv=f.sv||{open:{},edit:{},lihat:'baru'};
+    var imp=h('button',{class:'btn primary',id:'sv-impor',onclick:svImpor},ic('up'),S?'Impor ulang dari Visio':'Impor file Visio (.vsdx)');
+    if(!S||!S.items) return h('div',{class:'card x stack'},h('h3',{class:'sec-h'},'Saran struktur dari Visio'),h('p',null,'Unggah file struktur Visio (.vsdx). Sistem membandingkannya dengan data posisi di hub lalu menyusun saran per departemen: atasan berbeda, pemegang berbeda, nama posisi berbeda, dan posisi yang belum ada. Kamu tinggal Terima atau Tolak satu per satu.'),h('div',{class:'row'},imp));
+    var grup={}; S.items.forEach(function(i){ (grup[i.dept]=grup[i.dept]||[]).push(i); }); var sisa=S.items.filter(function(i){ return i.status==='baru'; }).length;
+    var depts=Object.keys(grup).sort(function(a,b){ var pa=grup[a].filter(function(i){ return i.status==='baru'; }).length, pb=grup[b].filter(function(i){ return i.status==='baru'; }).length; return (pb>0)-(pa>0)||(/^Visio:/.test(a)-/^Visio:/.test(b))||a.localeCompare(b); });
+    function putus(L,status){ var E=f.sv.edit; return save(function(X){ var S2=X.saranStruktur, gagal=[]; L.forEach(function(i0){ var it=S2.items.filter(function(x){ return x.id===i0.id; })[0]; if(!it||it.status!=='baru') return;
+        if(status==='terima'&&it.jenis!=='cek'){ try{ svTerap(X,it,E[it.id]); }catch(e){ gagal.push(it.teks+' → '+e.message); return; } } it.status=status; it.at=new Date().toISOString(); if(E[it.id]){ it.edit=E[it.id]; } });
+        if(gagal.length) setTimeout(function(){ toast('Sebagian tidak bisa diterapkan: '+gagal.join(' | '),true); },300); },'Saran struktur: '+status,status==='terima'?'Saran diterapkan.':'Saran ditolak.'); }
+    function baris(i){ var j=SV_JENIS[i.jenis]||['Saran','list'], E=f.sv.edit[i.id]=f.sv.edit[i.id]||{}, ub=i.status==='baru'&&(i.jenis==='pemegang'||i.jenis==='baru'||i.jenis==='judul');
+      return h('div',{class:'svrow'+(i.status!=='baru'?' done':''),'data-sv':i.id},h('div',{class:'svk'},h('span',{class:'chip svj-'+i.jenis},ic(j[1]),j[0]),i.tebak?h('span',{class:'chip warn',title:'Garis atasan di Visio tidak tersambung; atasan ditebak dari posisi kotak.'},'atasan ditebak'):null),
+        h('div',{class:'svt'},h('p',null,i.teks),h('p',{class:'sub2'},'Visio ('+i.hal+'): '+(i.vnama||'—')+' · '+i.vjudul+(i.vatasan?' · atasan: '+i.vatasan:'')),
+          ub?h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},(i.jenis!=='judul')?h('input',{class:'input sm',placeholder:'Nama pemegang (kosong = Vacant)',value:E.nama!=null?E.nama:(i.nama||''),oninput:function(e){ E.nama=e.target.value; }}):null,(i.jenis!=='pemegang')?h('input',{class:'input sm',placeholder:'Nama posisi',value:E.judul!=null?E.judul:(i.judul||''),oninput:function(e){ E.judul=e.target.value; }}):null):null),
+        h('div',{class:'sva'},i.status==='baru'?[h('button',{class:'btn sm primary',onclick:function(){ putus([i],'terima'); }},ic('check'),i.jenis==='cek'?'Sudah dicek':'Terima'),i.jenis==='cek'?null:h('button',{class:'btn sm ghost',onclick:function(){ putus([i],'tolak'); }},'Tolak')]:h('span',{class:'chip '+(i.status==='terima'?'ok':'')},i.status==='terima'?'Diterima':'Ditolak'))); }
+    var list=depts.map(function(d){ var L=grup[d], p=L.filter(function(i){ return i.status==='baru'; }), op=f.sv.open[d]!=null?f.sv.open[d]:false, tampil=f.sv.lihat==='baru'?p:L; if(f.sv.lihat==='baru'&&!p.length) return null;
+      return h('div',{class:'card x svdept'+(p.length?'':' ok')},h('button',{class:'svhead',onclick:function(){ f.sv.open[d]=!op; rer(); }},h('b',null,d),h('span',{class:'chip '+(p.length?'warn':'ok')},p.length?p.length+' belum dicek':'Sudah dikonfirmasi'),h('span',{class:'sub2'},L.length+' saran'),h('span',{class:'svcar'},op?'▴':'▾')),
+        op?h('div',{class:'stack'},tampil.map(baris),p.length?h('div',{class:'row',style:'gap:8px;justify-content:flex-end'},h('button',{class:'btn sm ghost',onclick:function(){ if(confirm('Tolak semua '+p.length+' saran yang tersisa di '+d+'?')) putus(p,'tolak'); }},'Tolak sisa'),h('button',{class:'btn sm primary',onclick:function(){ if(confirm('Terapkan semua '+p.length+' saran yang tersisa di '+d+'? Cek dulu nama yang sudah tidak valid.')) putus(p,'terima'); }},ic('check'),'Terima semua sisa ('+p.length+')')):null):null); });
+    return h('div',{class:'stack'},h('div',{class:'card x stack'},h('div',{class:'row between'},h('div',null,h('h3',{class:'sec-h'},'Saran struktur dari Visio'),h('p',{class:'sub2'},'Sumber: '+S.sumber+' · dibuat '+fmtTgl(S.dibuat.slice(0,10))+' · '+S.items.length+' saran, '+sisa+' belum dicek.')),h('div',{class:'row',style:'gap:8px'},imp)),
+        h('p',{class:'chip warn',style:'white-space:normal'},'Data Visio bisa sudah tidak berlaku (orang resign/mutasi). Cek satu per satu; nama dan posisi bisa diubah sebelum Terima. Tidak ada yang berubah sampai kamu klik Terima.'),
+        h('div',{class:'tabs2 show'},[['baru','Belum dicek'],['semua','Semua']].map(function(t){ return h('button',{class:f.sv.lihat===t[0]?'on':'',onclick:function(){ f.sv.lihat=t[0]; rer(); }},t[1]); }))),
+      sisa||f.sv.lihat!=='baru'?h('div',{class:'stack'},list):h('div',{class:'card x'},h('p',null,'Semua saran sudah dicek. 🎉'))); }
+  return {view:view,unlocked:unlocked,setUnlocked:setUnlocked,pull:pull,state:st,reload:function(){ st.loaded=false; },svBuat:svBuat,svSimpan:svSimpan,svBaca:svBaca};
 })();
 
 /* ===== Pengaturan: Library kompetensi, daftar level, kompetensi teknis, backup ===== */
