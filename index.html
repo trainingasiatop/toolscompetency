@@ -4190,15 +4190,17 @@ var TM = (function(){
   function kidsOf(D,pid){ return D.pos.filter(function(q){ return q.atasan===pid; }); }
   /* ===== Bagan visual ===== */
   function bagan(D,f){ f.vopen=f.vopen||{}; if(!f.vz) f.vz=1; var P=D.pos, ids={}, kids={}; P.forEach(function(p){ ids[p.id]=p; });
-    P.forEach(function(p){ if(p.atasan&&p.atasan!=='BOD'&&ids[p.atasan]) (kids[p.atasan]=kids[p.atasan]||[]).push(p); });
+    var byJ={}; P.forEach(function(p){ byJ[MD.nrm(p.judul)]=p; });
+    function induk(p){ if(p.atasan==='BOD'&&isSek(p)){ var m=/\b(?:secretary|sekretaris)\s+(?:of|to|untuk|dari)?\s*(.+)$/i.exec(p.judul||''), t=m&&byJ[MD.nrm(m[1])]; if(t&&t!==p&&t.level!=='Managing Director') return t.id; } return p.atasan; }
+    P.forEach(function(p){ var a=induk(p); if(a&&a!=='BOD'&&ids[a]) (kids[a]=kids[a]||[]).push(p); });
     function urut(a,b){ return posIdx(b.level)-posIdx(a.level)||a.judul.localeCompare(b.judul); } Object.keys(kids).forEach(function(k){ kids[k].sort(urut); });
-    var mdPos=P.filter(function(p){ return p.level==='Managing Director'; })[0], top=P.filter(function(p){ return p.atasan==='BOD'&&p!==mdPos; }).sort(urut);
+    var mdPos=P.filter(function(p){ return p.level==='Managing Director'; })[0], top=P.filter(function(p){ return induk(p)==='BOD'&&p!==mdPos; }).sort(urut);
     var aktif=!!(f.vseg||f.vdiv||f.vdept);
     function cocok(p){ return (!f.vseg||p.segmen===f.vseg)&&(!f.vdiv||p.divisi===f.vdiv)&&(!f.vdept||p.dept===f.vdept); }
     var memo={}; function lihat(p){ if(memo[p.id]!=null) return memo[p.id]; memo[p.id]=false; var r=cocok(p); if(!r) r=(kids[p.id]||[]).some(lihat); return memo[p.id]=r; }
     function warna(l){ var i=posIdx(l); return i>=7?'md':i>=6?'dir':i>=4?'dh':i>=2?'mgr':i>=1?'spv':'stf'; }
     function ini(n){ return String(n).split(/\s+/).filter(Boolean).slice(0,2).map(function(w){ return w[0]; }).join('').toUpperCase(); }
-    function sekOf(pid){ var L=pid==='BOD'?P.filter(function(q){ return q.atasan==='BOD'&&isSek(q); }):(kids[pid]||[]).filter(isSek); return bolehSek(pid==='BOD'?null:ids[pid])?L:[]; }
+    function sekOf(pid){ var L=pid==='BOD'?P.filter(function(q){ return induk(q)==='BOD'&&isSek(q); }):(kids[pid]||[]).filter(isSek); return bolehSek(pid==='BOD'?null:ids[pid])?L:[]; }
     function sekEl(L){ return L.length?h('div',{class:'vsek'},L.map(function(q){ return h('button',{class:'vsekc'+(q.holder?'':' vac'),'data-pid':q.id,title:q.id,onclick:function(){ if(geser.moved) return; profilModal(q); }},h('span',{class:'vic'},q.holder?ini(q.holder.nama):'?'),h('span',{class:'vtx'},h('b',null,q.judul),h('span',null,q.holder?q.holder.nama:'Vacant'))); })):null; }
     function kartu(p,d){ var per=p.holder, sk=sekOf(p.id), ch=(kids[p.id]||[]).filter(function(c){ return sk.indexOf(c)<0; }).filter(lihat), op=f.vopen[p.id]!=null?f.vopen[p.id]:(aktif?true:d<2);
       return h('li',null,h('div',{class:'vnode '+warna(p.level)+(per?'':' vac')+(aktif&&!cocok(p)?' luar':''),title:p.id},
