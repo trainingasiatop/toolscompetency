@@ -1163,6 +1163,7 @@ details.grp+details.grp{margin-top:0}
 .evfoto{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.evfoto img{max-height:90px;border-radius:10px;border:1px solid #E4E8F0}
 .evcontoh small{color:#64748b;font-weight:700}.evcontoh ul{margin:4px 0 0;padding-left:18px;font-size:12.5px;color:#334155}.evthumb{max-height:56px;border-radius:8px;cursor:zoom-in;border:1px solid #E4E8F0}
 .abs-prev{max-height:340px;overflow:auto;border:1px solid #E4E8F0;border-radius:12px;padding:12px;background:#fff}
+.impmore>summary{cursor:pointer;list-style:none;display:flex;align-items:center}.impmore>summary::before{content:'▸';margin-right:8px;color:#1F5BFF}.impmore[open]>summary::before{content:'▾'}
 
 </style>
 </head>
@@ -3950,7 +3951,7 @@ var TM = (function(){
     else if(st.idpEd) body=idpEdView();
     else if(st.open) body=hubView(st.open);
     else body=(st.tab==='db'||st.tab==='org')?h('div',{class:'stack'},dbSwitch(),(st.tab==='org'?vOrg:vDb)()):({ring:vRing,db:vDb,org:vOrg,rek:vRekap,tna:vTna,ra:vRa,ri:vRi,tna:vRekap,imp:vImp,mst:vMst,set:vSet}[st.tab]||vRing)();
-    if((st.tab||'ring')==='ring'&&H()&&ST.adminTok()&&!st.idpEd&&!st.open&&body&&body.children&&body.children.length) body.insertBefore(kartuSesuai(),body.children[1]||null);
+    if(!window.OFF_TNA&&(st.tab||'ring')==='ring'&&H()&&ST.adminTok()&&!st.idpEd&&!st.open&&body&&body.children&&body.children.length) body.insertBefore(kartuSesuai(),body.children[1]||null);
     return [navTM(),h('main',{class:'page'},h('div',{class:'wrap wide'},H()?notifBar():null,body))]; }
   function perluDir(p){ return MD.isBOD(p.judul)&&posIdx(p.level)<6; }
   function load(){ st.busy=true; st.err=null;
@@ -4009,7 +4010,7 @@ var TM = (function(){
         h('button',{class:'btn soft',id:'btn-pull',onclick:function(){ toast('Menarik kiriman…'); pull().then(function(n){ if(!n) toast('Tidak ada kiriman baru.'); rer(); }); }},ic('down'),'Tarik kiriman baru')),
       h('div',{class:'kpis k6'},kpi(P.length,'Posisi',null,function(){ go('db'); }),kpi(isi,'Terisi','good',function(){ st.f.stat='isi'; go('db'); }),kpi(P.length-isi,'Vacant','bad',function(){ st.f.stat='vacant'; go('db'); }),
         kpi(P.filter(function(p){ return p.segmen==='Head Office'; }).length,'Head Office',null,function(){ st.f.seg='Head Office'; go('db'); }),kpi(P.filter(function(p){ return p.segmen==='Sales Area'; }).length,'Sales Area',null,function(){ st.f.seg='Sales Area'; go('db'); }),
-        kpi(asY+' / '+fin,'Asesmen '+yr+' / final','blue',function(){ goRek('as'); }),kpi(aktif,'IDP aktif','blue',function(){ goRek('idp'); })),
+        window.OFF_TNA?null:kpi(asY+' / '+fin,'Asesmen '+yr+' / final','blue',function(){ goRek('as'); }),window.OFF_TNA?null:kpi(aktif,'IDP aktif','blue',function(){ goRek('idp'); })),
       h('div',{class:'grid2 ring2'},
         h('div',{class:'card x'},h('h3',{class:'sec-h'},'Perlu perhatian'),h('ul',{class:'todo'},
           reviewList().length?h('li',{id:'idpReviewTodo'},h('b',null,reviewList().length+' IDP'),' menunggu review TM: '+reviewList().slice(0,3).map(function(o){ return o.p.nama; }).join(', ')+(reviewList().length>3?', …':'')+'. ',h('button',{class:'btn link sm',id:'btn-idp-review',onclick:function(){ st.ri.st='Menunggu review TM'; goRek('idp'); }},'Review')):null,
@@ -4074,7 +4075,7 @@ var TM = (function(){
   function hubView(key){ var D=H(), p=null, per=null;
     if(String(key).indexOf('P:')===0) per=D.people[key.slice(2)]; else { p=MD.posById(D,key); per=MD.personOfPos(D,p); }
     if(!p&&!per) return h('div',null,'Data tidak ditemukan.');
-    var nama=per?per.nama:'Vacant', OT=[['profil','Profil & Posisi'],['ipm','IPM / KPI'],['jd','Jobdesk'],['as','Riwayat Asesmen'],['idp','Riwayat IDP'],['tr','Riwayat Training'],['cf','Form Coaching']];
+    var nama=per?per.nama:'Vacant', OT=[['profil','Profil & Posisi'],['ipm','IPM / KPI'],['jd','Jobdesk'],['as','Riwayat Asesmen'],['idp','Riwayat IDP'],['tr','Riwayat Training'],['cf','Form Coaching']]; if(window.OFF_TNA) OT=OT.filter(function(t){ return ['as','idp','cf'].indexOf(t[0])<0; });
     var body=({profil:hProfil,ipm:hIpm,jd:hJd,as:hAs,idp:hIdp,tr:hTr,cf:hCf}[st.otab]||hProfil)(p,per);
     return h('div',{class:'stack'},h('button',{class:'btn link sm',style:'align-self:flex-start',onclick:function(){ st.open=null; rer(); }},ic('left'),'Kembali ke daftar'),
       h('div',{class:'card x hubhead'},h('div',{class:'row nowrap',style:'gap:16px'},per?ava(per.nama):h('span',{class:'ava',style:'background:#C9D6EE;color:#4A5F86'},'?'),
@@ -4243,9 +4244,9 @@ var TM = (function(){
               save(function(X){ X.tna=X.tna||{}; X.tna.T=T; X.tna.terbit=nowIso(); X.kalender=(X.kalender||[]).filter(function(k){ return k.sumber!=='TNA 2027'; }).concat(ev); },'Terbitkan kalender TNA 2027','Kalender TNA 2027 diterbitkan: '+ev.length+' kegiatan.'); }},ic('cal'),'Terbitkan ke Kalender ('+aktif.length+')')))); }});
     return h('div',{class:'stack'},h('div',{class:'pagehead'},h('span',{class:'eyebrow'},'Training Need Analysis'),h('h1',null,'TNA 2027'),h('p',null,'Hasil TNA dari atasan masuk otomatis. Petakan, cek silang dengan asesmen, susun rencana & kalender, lalu ekspor Excel TNA System.')),root); }
   function goRek(sub){ st.rek.sub=sub; go('rek'); }
-  function vRekap(){ var sub=st.rek.sub||'as', n=reviewList().length;
-    var tabs=h('div',{class:'tabs2 show rektabs'},[['as','Rekap Asesmen & Coaching'],['idp','Rekap IDP'+(n?' · '+n+' review':'')],['tna','TNA 2027'],['tr','Training'],['kal','Kalender']].map(function(t){ return h('button',{class:sub===t[0]?'on':'',id:'reksub-'+t[0],onclick:function(){ st.rek.sub=t[0]; rer(); }},t[1]); }));
-    var body=sub==='idp'?vRi():sub==='kal'?vKal():sub==='tna'?vTna():sub==='tr'?vTr():vRa(); return h('div',{class:'stack'},h('div',{class:'tic-head'},h('span',{class:'tic-ic'},ic('cap')),h('div',null,h('b',null,'Training & Improvement Center'),h('small',null,'Asesmen · IDP · TNA · Training · Kalender'))),tabs,body); }
+  function vRekap(){ var sub=st.rek.sub||(window.OFF_TNA?'tna':'as'), n=reviewList().length; if(window.OFF_TNA&&(sub==='as'||sub==='idp')) sub='tna';
+    var tabs=h('div',{class:'tabs2 show rektabs'},[['as','Rekap Asesmen & Coaching'],['idp','Rekap IDP'+(n?' · '+n+' review':'')],['tna','TNA 2027'],['tr','Training'],['kal','Kalender']].filter(function(t){ return !window.OFF_TNA||['as','idp'].indexOf(t[0])<0; }).map(function(t){ return h('button',{class:sub===t[0]?'on':'',id:'reksub-'+t[0],onclick:function(){ st.rek.sub=t[0]; rer(); }},t[1]); }));
+    var body=sub==='idp'?vRi():sub==='kal'?vKal():sub==='tna'?vTna():sub==='tr'?vTr():vRa(); return h('div',{class:'stack'},h('div',{class:'tic-head'},h('span',{class:'tic-ic'},ic('cap')),h('div',null,h('b',null,'Training & Improvement Center'),h('small',null,window.OFF_TNA?'TNA · Training · Kalender':'Asesmen · IDP · TNA · Training · Kalender'))),tabs,body); }
   function vKal(){ return h('div',{class:'stack'},h('div',{class:'pagehead'},h('span',{class:'eyebrow'},'Rekap'),h('h1',null,'Kalender'),h('p',null,'Asesmen, IDP, dan TNA/training dalam satu kalender. Pilih jenisnya untuk memisahkan, lalu unduh PDF atau Excel sesuai filter.')),
       kalView({D:H(),f:st.kal,rer:rer,save:function(mut,label,msg){ return save(mut,label,msg); }})); }
   function vRa(){ var f=st.ra, R=asRows();
@@ -4525,20 +4526,23 @@ var TM = (function(){
   /* ---------- Import ---------- */
   function vImp(){ function card(ic_,t,d,fn,id){ return h('button',{class:'pcard',id:id,onclick:fn},h('span',{class:'oi'},ic(ic_)),h('span',null,h('b',null,t),h('small',null,d))); }
     return h('div',{class:'stack'},h('div',{class:'pagehead'},h('span',{class:'eyebrow'},'Import data'),h('h1',null,'Masukkan data dari Excel'),h('p',null,'Format kolom boleh berbeda-beda. Tools menebak kolomnya, lalu Anda bisa mencocokkan ulang sebelum data disimpan.')),
-      h('div',{class:'card x dbl',id:'cardDbLengkap'},h('div',{class:'row between',style:'gap:12px;flex-wrap:wrap'},h('div',{style:'max-width:64ch'},h('span',{class:'eyebrow'},'Paling lengkap · satu file'),h('h3',{style:'font-size:18px;margin-top:4px'},'Database lengkap (Excel interaktif)'),h('p',{class:'sub2'},'Departemen & divisi, karyawan & posisi, atasan langsung, jobdesk, IPM/KPI, dan lampiran kompetensi dalam satu Excel. Pilihan dari daftar, nama atasan/divisi/jumlah jobdesk & KPI terisi otomatis.')),
+      h('div',{class:'card x dbl',id:'cardDbLengkap'},h('div',{class:'row between',style:'gap:12px;flex-wrap:wrap'},h('div',{style:'max-width:64ch'},h('span',{class:'eyebrow'},'Paling lengkap · satu file'),h('h3',{style:'font-size:18px;margin-top:4px'},'Database lengkap (Excel interaktif)'),h('p',{class:'sub2'},'Departemen & divisi, karyawan & posisi, email, atasan langsung, jobdesk, IPM/KPI, riwayat training, dan lampiran kompetensi dalam satu Excel. Pilihan dari daftar, nama atasan/divisi/jumlah jobdesk & KPI terisi otomatis.')),
         h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},h('button',{class:'btn ghost',id:'btn-db-tpl',onclick:function(){ dbTplUnduh(false); }},ic('down'),'Template kosong'),H()&&H().pos&&H().pos.length?h('button',{class:'btn soft',id:'btn-db-isi',onclick:function(){ dbTplUnduh(true); }},ic('down'),'Unduh database saat ini'):null,h('button',{class:'btn primary',id:'imp-dblengkap',onclick:impDbLengkap},ic('up'),'Impor database lengkap')))),
-      h('div',{class:'grid2 impgrid'},card('users','Tarikan absen → Database karyawan','Tambah karyawan baru, deteksi mutasi, dan tandai posisi yang ditinggalkan sebagai Vacant.',function(){ impAbsen(!H()); },'imp-absen'),
+      offHtmlKartu(),
+      h('details',{class:'card x impmore',id:'impMore'},h('summary',null,h('b',null,'Impor khusus (opsional)'),h('small',{class:'sub2',style:'margin-left:8px'},'Hanya kalau datanya terpisah-pisah. Semua ini sudah tercakup di Database lengkap.')),h('div',{class:'grid2 impgrid',style:'margin-top:12px'},card('users','Tarikan absen → Database karyawan','Tambah karyawan baru, deteksi mutasi, dan tandai posisi yang ditinggalkan sebagai Vacant.',function(){ impAbsen(!H()); },'imp-absen'),
         card('cap','Riwayat training','Rekap training (LMS, TNA, Wayground, dll). Dicocokkan lewat NIK atau nama.',impTraining,'imp-training'),
         card('tree','Struktur & atasan langsung','Kolom posisi (POS ID / NIK / nama) dan atasannya (POS ID / NIK / nama / BOD). Bisa pakai file saran struktur.',impStruktur,'imp-org'),
         card('building','Divisi per departemen','Kolom departemen dan divisi. Divisi semua posisi di departemen itu ikut diperbarui.',impDivisi,'imp-div'),
         card('doc','Jobdesk per posisi','Satu baris per tanggung jawab, dengan kolom kode/nama posisi.',impJobdesk,'imp-jd'),
         card('list','IPM / KPI massal','Tabel KPI per posisi atau per NIK. Untuk satu file IPM/EPC, upload dari halaman karyawan.',impIpm,'imp-ipm'),
         card('copy','Kode cadangan','Tempel kode dari karyawan/atasan (versi baru maupun lama).',impKode,'imp-kode')),
-      kartuTemplate()); }
+      kartuTemplate())); }
+  function offHtmlKartu(){ if(!window.OFFLINE||!window.OFF||!OFF.buatHtml) return null; return h('div',{class:'card x dbl',id:'cardOffHtml'},h('div',{class:'row between',style:'gap:12px;flex-wrap:wrap'},h('div',{style:'max-width:64ch'},h('span',{class:'eyebrow'},'Bagikan ke peserta'),h('h3',{style:'font-size:18px;margin-top:4px'},'Buat file HTML baru berisi data saat ini'),h('p',{class:'sub2'},'Setelah database diperbarui, buat file HTML baru. File ini sudah berisi daftar karyawan, struktur, dan pengaturan terbaru, jadi peserta tinggal membuka dan mengisi tanpa impor apa pun. Setiap ada pembaruan, buat dan kirim lagi file barunya.')),
+    h('button',{class:'btn primary',id:'btn-off-html',onclick:function(){ OFF.buatHtml(); }},ic('down'),'Buat HTML untuk peserta'))); }
   function cfgOf(fn,arg){ var c=null; TPL_CAP=function(o){ c=o; }; try{ fn(arg); } finally{ TPL_CAP=null; } return c; }
   function tplSheets(o){ return [{name:'Data',rows:[o.fields.map(wizHead)].concat([0,1].map(function(r){ return o.fields.map(function(f){ return wizContoh(f,r); }); }))},{name:'Petunjuk',rows:[['Petunjuk pengisian'],[o.title||''],[o.desc||''],[''],['Kolom','Keterangan','Wajib?']].concat(o.fields.map(function(f){ return [wizHead(f),f.label||f.k,f.req?'Ya':'']; })).concat([[''],['Hapus 2 baris contoh di sheet Data sebelum mengimpor. Satu baris = satu data.']])}]; }
   /* ===== Template database lengkap (Excel interaktif) ===== */
-  var DBS={dept:'Departemen',kary:'Karyawan & Posisi',jd:'Jobdesk',kpi:'IPM KPI',komp:'Kompetensi',daftar:'Daftar',pet:'Petunjuk'};
+  var DBS={dept:'Departemen',kary:'Karyawan & Posisi',jd:'Jobdesk',kpi:'IPM KPI',trn:'Riwayat Training',komp:'Kompetensi',daftar:'Daftar',pet:'Petunjuk'};
   function dbTplUnduh(isi){ var D=isi?H():null; toast('Menyiapkan Excel…');
     return needExcelJS().then(function(EJ){ var wb=new EJ.Workbook(), N=1500, ent=(ENT[0]&&ENT[0].pt)||'';
       var BIRU={type:'pattern',pattern:'solid',fgColor:{argb:'FF1F5BFF'}}, ABU={type:'pattern',pattern:'solid',fgColor:{argb:'FFEEF2F8'}}, KUN={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFF6E0'}};
@@ -4593,6 +4597,11 @@ var TM = (function(){
       var kr=[]; if(D) D.pos.forEach(function(p){ (p.ipm&&p.ipm.kpi||[]).forEach(function(k){ kr.push([p.id,k.name,k.pol,k.uom,k.bobot,k.target]); }); }); else kr=[['POS-0002','Laporan keuangan tepat waktu','Maximize','%',60,100],['POS-0002','Selisih rekonsiliasi bank','Minimize','Rp',40,0],['POS-0003','Pembayaran vendor tepat waktu','Maximize','%',100,98]];
       kr.forEach(function(x,i){ var n=i+2; wi.getCell('A'+n).value=x[0]; wi.getCell('C'+n).value=x[1]; wi.getCell('D'+n).value=x[2]||''; wi.getCell('E'+n).value=x[3]||''; wi.getCell('F'+n).value=x[4]===''||x[4]==null?null:+x[4]||x[4]; wi.getCell('G'+n).value=x[5]===''||x[5]==null?null:x[5]; });
       var NI=Math.max(N,kr.length+500); list(wi,'A2:A'+NI,K+'!$A$2:$A$'+NK); list(wi,'D2:D'+NI,POL); autoCol(wi,'B',2,NI,function(r){ return 'IF(A'+r+'="","",IFERROR(INDEX('+K+'!$B:$B,MATCH(A'+r+','+K+'!$A:$A,0)),"(POS ID tidak ada)"))'; }); wi.autoFilter='A1:G1';
+      /* Riwayat training */
+      var wt=sheet(DBS.trn,[['NIK *','nik',14],['Nama karyawan','nama',28],['Judul training *','judul',40],['Tanggal (YYYY-MM-DD)','tgl',16],['Penyelenggara','peny',24],['Narasumber','nara',22],['Jam (JP)','jam',9],['Jenis 70/20/10','jenis',12],['Nilai / keterangan','nilai',22]],[2]);
+      var tr=[]; if(D) Object.keys(D.people).forEach(function(k){ var q=D.people[k]; (q.training||[]).forEach(function(z){ tr.push([q.nik,z.judul,z.tgl,z.penyelenggara,z.narasumber,z.jam,z.jenis,z.nilai]); }); }); else tr=[['100234','Problem Solving – Siklus PDCA','2026-11-20','Internal Training','Tim TM','4','10','Lulus']];
+      tr.forEach(function(x,i){ var n=i+2; wt.getCell('A'+n).value=x[0]; ['C','D','E','F','G','H','I'].forEach(function(c,j){ var v=x[j+1]; wt.getCell(c+n).value=v==null?'':v; }); });
+      var NT=Math.max(N,tr.length+500); autoCol(wt,'B',2,NT,function(r){ return 'IF(A'+r+'="","",IFERROR(INDEX('+K+'!$G:$G,MATCH(A'+r+','+K+'!$F:$F,0)),"(NIK tidak ada di daftar)"))'; }); list(wt,'H2:H'+NT,'"70,20,10"'); wt.autoFilter='A1:I1';
       /* Kompetensi (referensi) */
       var wc=sheet(DBS.komp,[['Level','lvl',16],['Kode','code',10],['Kompetensi','nama',34],['Kelompok','jenis',14],['Target level','t',12],['Berlaku untuk','utk',36],['Definisi','def',90]],[]);
       var cr=[]; POS.forEach(function(l){ KAMUS.forEach(function(k){ var t=target(k.code,l); if(t<=0) return; cr.push([l,k.code,k.nama,k.jenis||(k.teknis?'Technical':''),t,k.teknis?[k.teknis.dept,k.teknis.posisi].filter(Boolean).join(' · ')||'Semua':'Semua posisi level ini',k.def||'']); }); });
@@ -4608,11 +4617,11 @@ var TM = (function(){
       function X2(ws){ return XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''}); }
       if(!wb.Sheets[DBS.kary]){ toast('Sheet "'+DBS.kary+'" tidak ditemukan. Gunakan template database lengkap.',true); return; }
       var R={dept:rows(DBS.dept,['dept','div','ent']).filter(function(r){ return r.dept; }),kary:rows(DBS.kary,['pid','judul','lvl','dept','div','nik','nama','doj','ats','_j','_k','_l','_m','_n','_o','email']).filter(function(r){ return r.pid&&r.judul; }),
-        jd:rows(DBS.jd,['pid','judul','nama','jd']).filter(function(r){ return r.pid&&r.jd; }),kpi:rows(DBS.kpi,['pid','judul','kpi','pol','uom','bobot','target']).filter(function(r){ return r.pid&&r.kpi; })};
+        jd:rows(DBS.jd,['pid','judul','nama','jd']).filter(function(r){ return r.pid&&r.jd; }),trn:rows(DBS.trn,['nik','nama','judul','tgl','peny','nara','jam','jenis','nilai']).filter(function(r){ return r.nik&&r.judul; }),kpi:rows(DBS.kpi,['pid','judul','kpi','pol','uom','bobot','target']).filter(function(r){ return r.pid&&r.kpi; })};
       var D0=H()||MD.blankHub(), baru=R.kary.filter(function(r){ return !MD.posById(D0,r.pid); }).length, vac=R.kary.filter(function(r){ var p=MD.posById(D0,r.pid); return !r.nik&&p&&p.holder; }).length,
         jdP={}, kpiP={}; R.jd.forEach(function(r){ jdP[r.pid]=1; }); R.kpi.forEach(function(r){ kpiP[r.pid]=1; });
       var tutup=modal('Rencana import database lengkap',[h('ul',{class:'steps-ol'},h('li',null,h('b',null,R.dept.length),' departemen (divisi & entitas diperbarui)'),h('li',null,h('b',null,R.kary.length),' posisi: '+baru+' posisi baru, '+(R.kary.length-baru)+' diperbarui'+(vac?', '+vac+' dijadikan Vacant (NIK kosong)':'')),
-          h('li',null,h('b',null,R.kary.filter(function(r){ return r.nik; }).length),' karyawan dipasang ke posisinya'),h('li',null,h('b',null,R.kary.filter(function(r){ return r.ats; }).length),' atasan langsung'),h('li',null,h('b',null,Object.keys(jdP).length),' posisi dengan jobdesk ('+R.jd.length+' butir)'),h('li',null,h('b',null,Object.keys(kpiP).length),' posisi dengan IPM/KPI ('+R.kpi.length+' KPI)')),
+          h('li',null,h('b',null,R.kary.filter(function(r){ return r.nik; }).length),' karyawan dipasang ke posisinya'),h('li',null,h('b',null,R.kary.filter(function(r){ return r.ats; }).length),' atasan langsung'),h('li',null,h('b',null,Object.keys(jdP).length),' posisi dengan jobdesk ('+R.jd.length+' butir)'),h('li',null,h('b',null,R.trn.length),' baris riwayat training (yang sudah ada tidak dobel)'),h('li',null,h('b',null,Object.keys(kpiP).length),' posisi dengan IPM/KPI ('+R.kpi.length+' KPI)')),
         h('p',{class:'sub2'},'Posisi yang tidak ada di file tidak dihapus. Jobdesk & KPI posisi yang ada di file akan diganti dengan isi file.'),
         h('button',{class:'btn primary',id:'btn-dblengkap-ok',onclick:function(){ tutup(); save(function(X){ X=X||MD.blankHub(); var ek=function(pt){ var e=ENT.filter(function(x){ return MD.nrm(x.pt)===MD.nrm(pt)||MD.nrm(x.nama)===MD.nrm(pt)||x.k===pt; })[0]; return e?e.k:(window.OFFENT||''); };
             R.dept.forEach(function(r){ var di=MD.deptInfo(X,r.dept); if(!di.nama){ X.master.dept.push({nama:r.dept,divisi:r.div||'Non Commercial',entitas:ek(r.ent)||ENT[0].k,segmen:''}); } else { if(r.div) di.divisi=r.div; if(r.ent) di.entitas=ek(r.ent)||di.entitas; }
@@ -4626,7 +4635,9 @@ var TM = (function(){
             var jd={}; R.jd.forEach(function(r){ var p=MD.posById(X,r.pid); if(!p) return; if(!jd[p.id]){ jd[p.id]=1; p.jobdesk={items:[],link:(p.jobdesk&&p.jobdesk.link)||'',at:nowIso()}; } String(r.jd).split(/\n/).map(function(s){ return s.replace(/^[-•*\d.)\s]+/,'').trim(); }).filter(Boolean).forEach(function(s){ p.jobdesk.items.push(s); }); });
             var kp={}; R.kpi.forEach(function(r){ var p=MD.posById(X,r.pid); if(!p) return; if(!kp[p.id]){ kp[p.id]=1; p.ipm={kpi:[],periode:(p.ipm&&p.ipm.periode)||'',link:(p.ipm&&p.ipm.link)||'',at:nowIso(),file:'Template database lengkap'}; }
               p.ipm.kpi.push({name:r.kpi,pol:/min/i.test(r.pol)?'Minimize':/stab/i.test(r.pol)?'Stabilize':'Maximize',uom:r.uom||'',bobot:r.bobot===''?'':+r.bobot||r.bobot,target:r.target}); });
-            MD.logH(X,'Import database lengkap: '+R.kary.length+' posisi, '+z.ubah+' atasan, '+Object.keys(jd).length+' jobdesk, '+Object.keys(kp).length+' IPM'); return X; },'Import database lengkap','Database lengkap diimport.').then(function(){ st.loaded=false; go('db'); }); }},'Terapkan')],true); })
+            var nT=0; R.trn.forEach(function(r){ var q=X.people[String(r.nik).trim()]; if(!q) return; q.training=q.training||[]; var tg=String(r.tgl||'').slice(0,10), key=MD.nrm(r.judul)+'|'+tg; if(q.training.some(function(z){ return MD.nrm(z.judul)+'|'+String(z.tgl||'').slice(0,10)===key; })) return;
+              q.training.push({id:'TR-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),judul:r.judul,tgl:tg,penyelenggara:r.peny||'',narasumber:r.nara||'',jam:r.jam||'',jenis:r.jenis||'10',nilai:r.nilai||'',sumber:'Template database lengkap'}); nT++; });
+            MD.logH(X,'Import database lengkap: '+nT+' riwayat training, '+R.kary.length+' posisi, '+z.ubah+' atasan, '+Object.keys(jd).length+' jobdesk, '+Object.keys(kp).length+' IPM'); return X; },'Import database lengkap','Database lengkap diimport.').then(function(){ st.loaded=false; go('db'); }); }},'Terapkan')],true); })
       .catch(function(e){ toast('Gagal membaca file: '+(e.message||e),true); }); });
     i.click(); }
   function kartuTemplate(){ var L=[['Database karyawan (tarikan absen)',impAbsen,true,'Data karyawan'],['Struktur & atasan langsung',impStruktur,null,'Struktur'],['Divisi per departemen',impDivisi,null,'Divisi'],['Jobdesk per posisi',impJobdesk,null,'Jobdesk'],['Riwayat training',impTraining,null,'Training'],['IPM / KPI massal',impIpm,null,'IPM KPI']];
@@ -5442,7 +5453,7 @@ VIEWS.coach=function(){ COACH.render(); return h('div',{class:'wrap'},h('div',{i
 
 /* ===== mulai ===== */
 /* Cek versi: kalau browser/iframe (mis. SharePoint) masih memakai salinan lama dari cache, muat ulang sekali. */
-(function(){ var V='2e7a8a507205'; if(location.protocol==='file:'||window.OFFLINE||V.indexOf('BUILD')>=0) return; try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(!j||!j.v||j.v===V) return; var k='chub_rl_'+j.v; if(sessionStorage.getItem(k)) return; sessionStorage.setItem(k,'1'); location.reload(); }).catch(function(){}); }catch(e){} })();
+(function(){ var V='e70c912ea0e3'; if(location.protocol==='file:'||window.OFFLINE||V.indexOf('BUILD')>=0) return; try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(!j||!j.v||j.v===V) return; var k='chub_rl_'+j.v; if(sessionStorage.getItem(k)) return; sessionStorage.setItem(k,'1'); location.reload(); }).catch(function(){}); }catch(e){} })();
 (function(){ render(); ST.loadCfg().then(function(){ if(G.view==='home'||G.view==='intro') render(); }); })();
 window.addEventListener('beforeunload',function(e){ if(S&&S.dirty&&!S.saved&&(G.view==='plan'||G.view==='cons')){ e.preventDefault(); e.returnValue=''; } });
 
