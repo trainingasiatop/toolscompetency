@@ -1141,6 +1141,16 @@ details.grp+details.grp{margin-top:0}
 .vf-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}.vf-grid small{display:block;color:#64748b;font-size:12px}.vf-grid b{color:#0B1B3F}
 .vf-ps{margin:0;padding-left:22px;display:grid;gap:4px}.vf-ps li small{color:#64748b;margin-left:6px}.vf-ps li.me b{color:#1F5BFF}.vf-foot{text-align:center}.vf-foot a{color:#1F5BFF}
 @media (max-width:640px){.vf-grid{grid-template-columns:1fr}.vf-form{flex-direction:column}}
+.dayhint{display:block;margin-top:4px;font-size:12px;font-weight:600;color:#1F5BFF}
+.saveprog .spbar{height:8px;border-radius:99px;background:#E4ECFF;overflow:hidden;margin:8px 0 4px}.saveprog .spbar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#1F5BFF,#3E8BFF,#FFC83D);background-size:200% 100%;animation:spmove 1.2s linear infinite;transition:width .18s}
+@keyframes spmove{from{background-position:0 0}to{background-position:-200% 0}}.saveprog .grow{flex:1}
+.sudahisi{align-items:center;text-align:center;padding:8px 4px}.sudahisi .si-ic{width:72px;height:72px;border-radius:50%;background:#E9F8EF;color:#15803D;display:grid;place-items:center}.sudahisi .si-ic svg{width:36px;height:36px}.sudahisi h2{font-size:22px;margin:4px 0;color:#0B1B3F}.sudahisi .savenote{text-align:left}
+.conscard.beda{border:2px solid #F59E0B;background:#FFFBF0;box-shadow:0 0 0 4px #FEF3C7}.conscard.beda.ok{border-color:#3FC07A;background:#F3FCF6;box-shadow:0 0 0 4px #E2F7EA}
+.cs-gap{display:flex;gap:8px;align-items:flex-start;background:#FEF3C7;color:#92400E;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:13px}.cs-gap svg{flex:none;width:18px;height:18px;margin-top:1px}.cs-gap .cs-ok{display:none;color:#15803D;font-weight:700}
+.conscard.beda.ok .cs-gap{background:#E2F7EA;color:#166534}.conscard.beda.ok .cs-ok{display:inline}
+.cs-std{margin:8px 0 0;font-size:12.5px;color:#B91C1C;background:#FDECEC;border-radius:8px;padding:6px 10px}
+.conscard.flash{animation:csflash 1.2s ease}@keyframes csflash{0%,100%{transform:none}30%{transform:scale(1.01);box-shadow:0 0 0 6px #FDE68A}}
+.savenote.warn{background:#FFF8E6;border-color:#F5C451;color:#7C4A03}
 
 </style>
 </head>
@@ -2015,6 +2025,12 @@ var MD = (function(){
   function actingDi(H,pid){ return Object.keys(H.people).map(function(k){ return H.people[k]; }).filter(function(x){ return x.acting&&x.acting.pos===pid&&x.status!=='resign'; }); }
   function stripActing(j){ return String(j||'').replace(/\(?\b(acting|pjs|plt|pj\.?|ad interim)\b\)?\.?/ig,' ').replace(/\s+/g,' ').trim(); }
   function adaActing(s){ return /\b(acting|pjs|plt|ad interim)\b/i.test(String(s||'')); }
+  function hapusPos(H,pid){ var p=posById(H,pid); if(!p) return; var up=p.atasan||'';
+    H.pos.forEach(function(q){ if(q.atasan===pid) q.atasan=up&&up!==pid?up:''; });
+    if(p.holder){ var per=H.people[p.holder.nik]; if(per){ per.posLain=(per.posLain||[]).filter(function(x){ return x!==pid; }); if(per.pos===pid){ per.pos=null; var nx=per.posLain.shift(); if(nx){ per.pos=nx; var q1=posById(H,nx); if(q1&&q1.holder) delete q1.holder.rangkap; } else { per.tanpaPosisi=true; per.judulLama=p.judul; per.deptLama=p.dept; per.levelLama=p.level; } } } }
+    Object.keys(H.people).forEach(function(k){ var x=H.people[k]; if(x.acting&&x.acting.pos===pid) delete x.acting; });
+    H.posHapus=H.posHapus||[]; H.posHapus.push(Object.assign(JSON.parse(JSON.stringify(p)),{dihapus:new Date().toISOString()}));
+    H.pos=H.pos.filter(function(q){ return q.id!==pid; }); }
   function posOrang(H,per){ return per?[per.pos].concat(per.posLain||[]).filter(Boolean).map(function(x){ return posById(H,x); }).filter(Boolean):[]; }
   function assign(H,pid,per,tgl,rangkap){ var p=posById(H,pid); if(!p) return; if(p.holder&&p.holder.nik===per.nik) return; if(p.holder) vacate(H,pid,'Digantikan',tgl);
     var d=tgl||new Date().toISOString().slice(0,10), punya=per.pos&&per.pos!==pid&&(function(){ var o=posById(H,per.pos); return o&&o.holder&&o.holder.nik===per.nik; })();
@@ -2168,7 +2184,7 @@ var MD = (function(){
     logH(H,'Sinkron tarikan absen: '+n+' perubahan'); return n; }
 
   return {prioGap:prioGap,applyTim:applyTim,revertTim:revertTim,mgrUp:mgrUp,penilaiOf:penilaiOf,applyStruktur:applyStruktur,isBOD:isBOD,atasanOf:atasanOf,bawahan:bawahan,rantai:rantai,timSemua:timSemua,setAtasan:setAtasan,cariPos:cariPos,refId:refId,statements:statements,compsFor:compsFor,score:score,answered:answered,status:status,gapRows:gapRows,devFor:devFor,blankMini:blankMini,blankIdp:blankIdp,newTarget:newTarget,qualityGate:qualityGate,jam:jam,addMonths:addMonths,addDays:addDays,
-    blankHub:blankHub,posOrang:posOrang,setActing:setActing,actingDi:actingDi,stripActing:stripActing,adaActing:adaActing,nrm:nrm,posById:posById,personOfPos:personOfPos,findPerson:findPerson,ensurePerson:ensurePerson,vacate:vacate,assign:assign,newPosId:newPosId,createPos:createPos,deptInfo:deptInfo,ensureDept:ensureDept,logH:logH,
+    blankHub:blankHub,hapusPos:hapusPos,posOrang:posOrang,setActing:setActing,actingDi:actingDi,stripActing:stripActing,adaActing:adaActing,nrm:nrm,posById:posById,personOfPos:personOfPos,findPerson:findPerson,ensurePerson:ensurePerson,vacate:vacate,assign:assign,newPosId:newPosId,createPos:createPos,deptInfo:deptInfo,ensureDept:ensureDept,logH:logH,
     buildDir:buildDir,applyItem:applyItem,applyLegacyRecord:applyLegacyRecord,planSync:planSync,applySync:applySync,guessLevel:guessLevel,guessSeg:guessSeg,parseEnt:parseEnt,tcase:tcase,excluded:excluded};
 })();
 
@@ -2190,6 +2206,13 @@ function $(s,r){ return (r||document).querySelector(s); }
 function $$(s,r){ return [].slice.call((r||document).querySelectorAll(s)); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]; }); }
 function nowIso(){ return new Date().toISOString(); }
+/* Hari untuk semua isian tanggal: "Selasa, 1 Desember 2026" */
+var HARI_ID=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'], BULAN_ID=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+function tglPanjang(v){ var d=new Date(String(v)+'T00:00:00'); return isNaN(d)?'':HARI_ID[d.getDay()]+', '+d.getDate()+' '+BULAN_ID[d.getMonth()]+' '+d.getFullYear(); }
+(function(){ function pasang(inp){ if(inp._hari) return; inp._hari=true; var s=document.createElement('small'); s.className='dayhint'; function u(){ s.textContent=inp.value?tglPanjang(inp.value):''; } inp.addEventListener('input',u); inp.addEventListener('change',u); u(); setTimeout(function(){ if(inp.parentNode&&!s.parentNode) inp.insertAdjacentElement('afterend',s); u(); },0); }
+  function scan(root){ if(!root||!root.querySelectorAll) return; if(root.matches&&root.matches('input[type=date]')) pasang(root); root.querySelectorAll('input[type=date]').forEach(pasang); }
+  function mulai(){ scan(document.body); new MutationObserver(function(ms){ ms.forEach(function(m){ m.addedNodes.forEach(scan); }); }).observe(document.body,{childList:true,subtree:true}); }
+  if(document.body) mulai(); else document.addEventListener('DOMContentLoaded',mulai); })();
 function fmtTgl(s){ if(!s) return '–'; var d=new Date(s); if(isNaN(d)) return String(s); return d.getDate()+' '+BULAN[d.getMonth()].slice(0,3)+' '+d.getFullYear(); }
 function sessKey(){ return 'th3.sess.'+(S&&S.role||G.role); }
 function saveS(){ if(S&&!S.demo) store(sessKey(),S); }
@@ -2401,6 +2424,10 @@ function persist(kind,p,path){ if(TM.unlocked()&&ST.adminTok()) return ST.saveHu
   if(ST.canSubmit()) return ST.submit(kind,p,path).then(function(r){ if(window.OFF&&OFF.terkirim) OFF.terkirim(kind,p); return r; }); return Promise.reject(new Error('none')); }
 function canSave(){ return (TM.unlocked()&&!!ST.adminTok())||ST.canSubmit(); }
 function noteBox(kind,html){ var d=h('div'); d.innerHTML=html; return h('div',{class:'savenote '+kind,role:'status'},ic(kind==='ok'?'check':kind==='busy'?'bolt':'info'),d); }
+function progSave(teks){ var fill=h('i'), pc=h('b',{class:'mono'},'0%'), lab=h('span',null,teks), el=h('div',{class:'savenote busy saveprog',role:'status'},ic('bolt'),h('div',{class:'grow'},h('div',{class:'row between nowrap'},lab,pc),h('div',{class:'spbar'},fill),h('small',{class:'sub2'},'Jangan tutup halaman ini sampai selesai.'))), v=0;
+  var langkah=['Menyiapkan data…','Mengamankan (enkripsi)…','Mengirim ke database…','Menunggu konfirmasi…'];
+  var t=setInterval(function(){ if(!el.isConnected&&v>5){ clearInterval(t); return; } v+=Math.max(0.6,(92-v)*0.06); if(v>92) v=92; fill.style.width=v+'%'; pc.textContent=Math.round(v)+'%'; lab.textContent=teks+' '+langkah[Math.min(3,Math.floor(v/25))]; },180);
+  el.selesai=function(){ clearInterval(t); fill.style.width='100%'; pc.textContent='100%'; }; return el; }
 function setHTML(el,html){ el.innerHTML=html; return el; }
 function kirimPD(code){ var w=window.open(PD_FORM,'_blank'); salin(code,'Kode tersalin. Tempel (Ctrl+V) di formulir lalu klik Kirim.'); if(!w) toast('Popup diblokir, buka formulir dari tombol di bawah.',true); }
 function codeBlock(code,label){ return h('div',{class:'stack',style:'gap:8px'},h('span',{class:'sub2'},label||'Kode cadangan'),h('textarea',{class:'textarea mono codebox',readonly:true,rows:3},code),
@@ -2409,7 +2436,13 @@ function codeBlock(code,label){ return h('div',{class:'stack',style:'gap:8px'},h
 /* ---------- 1. Identitas (ketik nama → isi otomatis) ---------- */
 VIEWS.id=function(){ var box=h('div',{class:'stack lg'}), dir=null, form;
   var q=h('input',{class:'input big',id:'nameSearch',placeholder:'Ketik nama atau NIK…',autocomplete:'off',value:S.emp?S.emp.nama:''}), sug=h('div',{class:'suglist',role:'listbox'}), sel=h('div',null);
-  function pilih(d){ S.emp={nik:d.nik,nama:d.nama,pid:d.pid,judul:d.judul,dept:d.dept,divisi:d.divisi||'',level:d.level||'Staff',entitas:d.entitas||'asiatop',segmen:d.segmen||'',doj:d.doj||''}; S.empAsli=JSON.parse(JSON.stringify(S.emp)); S.koreksi=null; S.idEdit=false; saveS(); q.value=d.nama; sug.textContent=''; gambar(); }
+  function pilih(d){ S.emp={nik:d.nik,nama:d.nama,pid:d.pid,judul:d.judul,dept:d.dept,divisi:d.divisi||'',level:d.level||'Staff',entitas:d.entitas||'asiatop',segmen:d.segmen||'',doj:d.doj||''}; S.empAsli=JSON.parse(JSON.stringify(S.emp)); S.koreksi=null; S.idEdit=false; saveS(); q.value=d.nama; sug.textContent=''; gambar(); if(!S.demo) sudahIsi(d); }
+  function sudahIsi(d){ var L=[]; try{ var m=JSON.parse(localStorage.getItem('chub_selfsent')||'{}'); (m[d.nik]||m[d.nama]||[]).forEach(function(x){ L.push(x); }); }catch(e){} if(d.as&&d.as.self) L.push(d.as.at); if(!L.length) return;
+    var last=L.sort().pop(), tg=new Date(last), tgS=isNaN(tg)?'':['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'][tg.getDay()]+', '+tg.getDate()+' '+BULAN[tg.getMonth()]+' '+tg.getFullYear(), tutup;
+    tutup=modal('Kamu sudah mengisi',h('div',{class:'stack sudahisi',id:'sudahIsi'},h('div',{class:'si-ic'},ic('check')),h('h2',null,'Self assessment atas nama '+d.nama+' sudah tercatat'),h('p',null,'Pengisian terakhir: ',h('b',null,tgS||'sebelumnya'),'. Jawabanmu sudah masuk ke Talent Management.'),
+      h('div',{class:'savenote info'},ic('info'),h('div',null,h('b',null,'Mau mengulangi asesmen ini? '),'Jawaban lama tetap tersimpan. Pengisian ulang dicatat sebagai pengisian baru, jadi keduanya tetap terekap.')),
+      h('div',{class:'row',style:'gap:8px;justify-content:flex-end;flex-wrap:wrap'},h('button',{class:'btn ghost lg',id:'si-tidak',onclick:function(){ tutup(); S.emp=null; S.koreksi=null; q.value=''; saveS(); gambar(); q.focus(); }},'Tidak, bukan saya / batal'),
+        h('button',{class:'btn primary lg',id:'si-ulang',onclick:function(){ tutup(); S.id='AS-'+Date.now().toString(36).toUpperCase()+Math.random().toString(36).slice(2,5).toUpperCase(); S.self={a:{}}; S.selfDone=false; S.saved=null; S.ulang=last; saveS(); toast('Oke, silakan isi ulang. Jawaban lama tetap tersimpan.'); }},'Ya, isi ulang'))),true); }
   function cari(){ var t=MD.nrm(q.value); sug.textContent=''; if(!dir||t.length<2) return;
     var hit=dir.filter(function(d){ var n=MD.nrm(d.nama); return n.indexOf(t)===0||n.split(' ').some(function(w){ return w.indexOf(t)===0; })||n.indexOf(t)>=0||String(d.nik||'').indexOf(q.value.trim())===0; })
       .sort(function(a,b){ var A=MD.nrm(a.nama).indexOf(t)===0?0:1, B=MD.nrm(b.nama).indexOf(t)===0?0:1; return A-B||a.nama.localeCompare(b.nama); }).slice(0,8);
@@ -2491,8 +2524,8 @@ VIEWS.selfdone=function(){ var note=h('div',null), codeEl=h('div',null), p=selfP
   ST.pack(Object.assign({t:'self3'},p)).then(function(code){ S.code=code; saveS(); codeEl.textContent=''; add(codeEl,codeBlock(code,'Kode assessment (cadangan)')); });
   function kirim(){ note.textContent=''; if(S.demo){ add(note,noteBox('info','<b>Ini contoh pengisian, tidak ada yang disimpan.</b><br>Pada pengisian sungguhan, jawabanmu terkirim dan diinformasikan ke Talent Management & User (atasan) masing-masing.')); return; } if(S.saved){ add(note,noteBox('ok','<b>Jawabanmu sudah terkirim & diinformasikan ke Talent Management & User (atasan) masing-masing.</b> Terima kasih banyak!<br>Kode di bawah hanya cadangan, tidak perlu dikirim.')); return; }
     if(!canSave()){ add(note,noteBox('info','<b>Jawabanmu belum tersimpan.</b><br>Supaya datamu tercatat, kirim kode di bawah ke PD Officer, cukup klik tombol <b>Kirim ke PD Officer</b>.')); return; }
-    add(note,noteBox('busy','Menyimpan jawabanmu…'));
-    persist('self3',p,'in/'+p.at.slice(0,7)+'/'+S.id+'_self3.json').then(function(){ S.saved=nowIso(); S.dirty=false; saveS(); toast('Jawabanmu sudah tersimpan. Terima kasih!'); kirim(); })
+    var pg=progSave('Menyimpan jawabanmu…'); add(note,pg);
+    persist('self3',p,'in/'+p.at.slice(0,7)+'/'+S.id+'_self3.json').then(function(){ pg.selesai(); try{ var m=JSON.parse(localStorage.getItem('chub_selfsent')||'{}'), k=(S.emp&&(S.emp.nik||S.emp.nama))||''; if(k){ m[k]=(m[k]||[]).concat([nowIso()]).slice(-5); localStorage.setItem('chub_selfsent',JSON.stringify(m)); } }catch(e){} S.saved=nowIso(); S.dirty=false; saveS(); toast('Jawabanmu sudah tersimpan. Terima kasih!'); kirim(); })
       .catch(function(e){ console.warn(e); note.textContent=''; add(note,noteBox('err','<b>Jawabanmu belum tersimpan.</b><br>Penyimpanan sedang gagal. Kirim kode di bawah ke PD Officer lewat tombol <b>Kirim ke PD Officer</b>.')); }); }
   kirim();
   return h('div',{class:'wrap mid'},h('div',{class:'card x donecard'},h('div',{class:'row nowrap',style:'gap:16px'},h('div',{class:'mascot',style:'width:88px;animation:none'},maskot('md')),
@@ -2649,27 +2682,43 @@ VIEWS.mpick=function(){ var multi={}, multiBar=h('div',{class:'multibar',id:'mul
 VIEWS.cons=function(){ var e=S.emp, comps=MD.compsFor(e.level), rows=h('div',{class:'stack'}), btn=h('button',{class:'btn primary lg',id:'btn-cons-done'},'Lanjut ke Gap Analysis',ic('right'));
   comps.forEach(function(k){ var sf=S.self.s?S.self.s[k.code]:null, mg=S.mgr.s[k.code], std=target(k.code,e.level);
     if(!S.final[k.code]||S.final[k.code]<2) S.final[k.code]=Math.max(2,mg||2);
-    var pick=h('div',{class:'lvpick'}), evf=h('div',null);
-    function gpick(){ pick.textContent=''; for(var l=1;l<=5;l++)(function(l){ add(pick,h('button',{type:'button',class:l===1?'lv-off':null,disabled:l===1?true:null,title:l===1?'L1 tidak dipakai sebagai skor final':null,'aria-pressed':S.final[k.code]===l?'true':'false',onclick:function(){ if(l<2) return; S.final[k.code]=l; saveS(); gpick(); gev(); cek(); }},'L'+l,h('small',null,LV_NAMA[l]))); })(l); }
+    var beda=sf&&mg&&sf!==mg; S.sepakat=S.sepakat||{};
+    var pick=h('div',{class:'lvpick'}), evf=h('div',null), stdNote=h('div',null);
+    function gpick(){ pick.textContent=''; for(var l=1;l<=5;l++)(function(l){ add(pick,h('button',{type:'button',class:l===1?'lv-off':null,disabled:l===1?true:null,title:l===1?'L1 tidak dipakai sebagai skor final':null,'aria-pressed':S.final[k.code]===l?'true':'false',onclick:function(){ if(l<2) return; S.final[k.code]=l; S.sepakat[k.code]=true; saveS(); gpick(); gev(); cek(); }},'L'+l,h('small',null,LV_NAMA[l]))); })(l); }
     function gev(){ evf.textContent=''; if(S.final[k.code]>=3) add(evf,h('div',{class:'field',style:'margin-top:8px'},h('label',null,'Bukti di CORE (wajib untuk L3 ke atas)'),h('input',{class:'input','data-ev':k.code,placeholder:'Judul / nomor improvement di CORE, atau contoh perilaku',value:S.ev[k.code]||'',oninput:function(ev){ S.ev[k.code]=ev.target.value; saveS(); cek(); }}))); }
+    function gstd(){ stdNote.textContent=''; var f=S.final[k.code]; if(f<std) add(stdNote,h('p',{class:'cs-std'},'Skor final L'+f+' di bawah standar L'+std+' → tercatat sebagai ',h('b',null,'Gap'),' dan masuk ke rencana pengembangan.')); }
+    var _gp=gpick; gpick=function(){ _gp(); gstd(); var c=document.getElementById('cons-'+k.code); if(c&&beda) c.classList.toggle('ok',!!S.sepakat[k.code]); };
     gpick(); gev();
-    add(rows,h('div',{class:'card x conscard'},h('div',{class:'row between'},h('div',null,h('b',{style:'font-size:16px'},k.nama),h('p',{class:'sub2'},'Standar level '+e.level+': L'+std+' '+LV_NAMA[std])),
+    add(rows,h('div',{class:'card x conscard'+(beda?' beda'+(S.sepakat[k.code]?' ok':''):''),id:'cons-'+k.code},
+      beda?h('div',{class:'cs-gap'},ic('info'),h('div',null,h('b',null,'Ada perbedaan penilaian: Self L'+sf+' vs Atasan L'+mg+'. '),'Diskusikan bersama, lalu klik skor final yang disepakati.',h('span',{class:'cs-ok'},' ✓ Sudah disepakati'))):null,h('div',{class:'row between'},h('div',null,h('b',{style:'font-size:16px'},k.nama),h('p',{class:'sub2'},'Standar level '+e.level+': L'+std+' '+LV_NAMA[std])),
         h('div',{class:'row'},h('span',{class:'chip slate'},'Self: '+(sf?'L'+sf:'–')),h('span',{class:'chip blue'},'Atasan: L'+mg),sf&&Math.abs(sf-mg)>=2?h('span',{class:'chip warn'},'Beda jauh, diskusikan'):null)),
-      h('div',{class:'field',style:'margin-top:10px'},h('label',{class:'row',style:'gap:6px'},'Skor final (hasil diskusi)',h('button',{type:'button',class:'qinfo',title:'Apa arti level L1–L5?',onclick:function(){ infoLevel(k,e.level); }},'?')),pick),evf,
+      stdNote,h('div',{class:'field',style:'margin-top:10px'},h('label',{class:'row',style:'gap:6px'},'Skor final (hasil diskusi)',h('button',{type:'button',class:'qinfo',title:'Apa arti level L1–L5?',onclick:function(){ infoLevel(k,e.level); }},'?')),pick),evf,
       h('div',{class:'field',style:'margin-top:8px'},h('label',null,'Catatan diskusi (opsional)'),h('input',{class:'input',value:S.catatan[k.code]||'',oninput:function(ev){ S.catatan[k.code]=ev.target.value; saveS(); }})))); });
-  function cek(){ var ok=comps.every(function(k){ return S.final[k.code]&&(S.final[k.code]<3||String(S.ev[k.code]||'').trim().length>=3); }); btn.disabled=!ok; return ok; }
-  btn.onclick=function(){ if(!cek()) return; S.consDone=true; saveS(); tampil('gap'); }; cek(); saveS();
-  return h('div',{class:'wrap mid'},h('div',{class:'pagehead'},h('span',{class:'eyebrow'},'Konsensus'),h('h1',null,'Sepakati skor final'),h('p',null,'Bandingkan self assessment dan penilaian atasan, diskusikan, lalu tetapkan skor final L2–L5. Klik tanda ? untuk penjelasan setiap level.')),rows,h('div',{class:'row',style:'justify-content:flex-end;margin-top:16px'},btn)); };
+  var missC=h('div',{id:'consMiss'}), nBeda=comps.filter(function(k){ var sf=S.self.s?S.self.s[k.code]:null, mg=S.mgr.s[k.code]; return sf&&mg&&sf!==mg; }).length;
+  function kurang(){ var L=[]; comps.forEach(function(k){ var sf=S.self.s?S.self.s[k.code]:null, mg=S.mgr.s[k.code]; if(sf&&mg&&sf!==mg&&!S.sepakat[k.code]) L.push({k:k,why:'skor belum disepakati'}); else if(S.final[k.code]>=3&&String(S.ev[k.code]||'').trim().length<3) L.push({k:k,why:'bukti CORE belum diisi'}); }); return L; }
+  function cek(){ var L=kurang(); btn.classList.toggle('ready',!L.length); if(!L.length) missC.textContent=''; return !L.length; }
+  function lompatC(code){ var c=document.getElementById('cons-'+code); if(c){ c.scrollIntoView({behavior:'smooth',block:'center'}); c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash'); } }
+  btn.onclick=function(){ var L=kurang(); if(L.length){ missC.textContent=''; add(missC,h('div',{class:'savenote info',role:'alert'},ic('info'),h('div',null,h('b',null,L.length+' kompetensi belum selesai. '),'Klik untuk langsung ke bagiannya:',h('div',{class:'row',style:'gap:6px;margin-top:6px;flex-wrap:wrap'},L.map(function(x){ return h('button',{class:'chip warn misschip',onclick:function(){ lompatC(x.k.code); }},x.k.nama+' · '+x.why); }))))); lompatC(L[0].k.code); toast('Masih ada '+L.length+' kompetensi yang belum selesai.',true); return; }
+    S.consDone=true; saveS(); tampil('gap'); }; cek(); saveS();
+  return h('div',{class:'wrap mid'},h('div',{class:'pagehead'},h('span',{class:'eyebrow'},'Konsensus'),h('h1',null,'Sepakati skor final'),h('p',null,'Bandingkan self assessment dan penilaian atasan, diskusikan, lalu tetapkan skor final L2–L5. Klik tanda ? untuk penjelasan setiap level.')),
+    nBeda?h('div',{class:'savenote warn cs-sum'},ic('info'),h('div',null,h('b',null,nBeda+' kompetensi punya perbedaan penilaian antara self dan atasan. '),'Kartunya ditandai oranye. Sepakati skor finalnya satu per satu (klik levelnya) sebelum lanjut.')):null,
+    rows,missC,h('div',{class:'row',style:'justify-content:flex-end;margin-top:16px'},btn)); };
 
 /* ---------- 5. Gap analysis ---------- */
 function gapTable(level,final){ var rows=MD.gapRows(level,final);
   return h('div',{class:'tblwrap'},h('table',{class:'tbl gaptbl'},h('thead',null,h('tr',null,['Kompetensi','Jenis','Final','Standar','Gap','Status'].map(function(t){ return h('th',null,t); }))),
     h('tbody',null,rows.map(function(r){ return h('tr',null,h('td',null,h('b',null,r.nama)),h('td',null,r.jenis),h('td',null,bar(r.f,r.std)),h('td',{class:'num'},'L'+r.std),h('td',{class:'num'},r.gap?'-'+r.gap:'0'),h('td',null,h('span',{class:'chip '+(r.st==='Gap'?'bad':r.st==='Fit'?'yellow':'good')},r.st))); })))); }
 function bar(f,std){ var b=h('div',{class:'lvbar'}); for(var l=1;l<=5;l++) add(b,h('i',{class:(l<=f?'fill':'')+(l===std?' std':'')})); add(b,h('span',{class:'mono'},'L'+f)); return b; }
-VIEWS.gap=function(){ var e=S.emp, rows=MD.gapRows(e.level,S.final), n=function(s){ return rows.filter(function(r){ return r.st===s; }).length; };
+VIEWS.gap=function(){ var e=S.emp, rows=MD.gapRows(e.level,S.final), n=function(s){ return rows.filter(function(r){ return r.st===s; }).length; }, svN=h('div',{id:'gapSave'});
+  (function(){ if(S.demo){ add(svN,noteBox('info','Ini contoh pengisian, hasil tidak disimpan.')); return; } var sig=JSON.stringify(S.final)+JSON.stringify(S.ev);
+    if(S.gapSig===sig){ add(svN,noteBox('ok','<b>Hasil asesmen sudah tersimpan ke database.</b> Rencana pengembangan bisa disusun sekarang atau nanti.')); return; }
+    if(!canSave()){ add(svN,noteBox('info','Hasil asesmen akan tersimpan saat Anda menyelesaikan langkah berikutnya.')); return; }
+    var pg=progSave('Menyimpan hasil asesmen…'); add(svN,pg); var p=mgrPayload(); p.plan=null; p.resume=false;
+    persist('mgr3',p,'in/'+p.at.slice(0,7)+'/'+S.id+'_mgr3g.json').then(function(){ pg.selesai(); S.gapSig=sig; saveS(); svN.textContent=''; add(svN,noteBox('ok','<b>Hasil asesmen sudah tersimpan ke database.</b> Rencana pengembangan bisa disusun sekarang atau nanti.')); })
+      .catch(function(err){ console.warn(err); svN.textContent=''; add(svN,noteBox('err','Hasil asesmen belum tersimpan otomatis. Lanjutkan, nanti tersimpan saat Anda klik Selesai, atau kirim kode cadangan ke PD Officer.')); }); })();
   return h('div',{class:'wrap mid'},h('div',{class:'pagehead'},h('span',{class:'eyebrow'},'Gap analysis'),h('h1',null,'Hasil untuk '+e.nama),h('p',null,'Gap dihitung dari skor final terhadap standar Competency Library untuk level '+e.level+'.')),
     h('div',{class:'kpis gk'},h('div',{class:'kpi bad'},h('b',null,String(n('Gap'))),h('small',null,'Gap')),h('div',{class:'kpi warn'},h('b',null,String(n('Fit'))),h('small',null,'Fit')),h('div',{class:'kpi good'},h('b',null,String(n('Above'))),h('small',null,'Above standard'))),
-    h('div',{class:'card x'},gapTable(e.level,S.final)),
+    svN,h('div',{class:'card x'},gapTable(e.level,S.final)),
     h('div',{class:'card x nextcard'},h('b',null,'Langkah berikutnya'),h('p',{class:'sub2'},S.tipe==='baru'?'Lanjut menyusun Mini IDP masa percobaan sekarang, atau simpan hasil asesmen dulu dan susun rencananya nanti.':'Lanjut ke Sesi Pengisian IDP (informasi, diagnosa gap IPM, dan leadership), atau simpan hasil asesmen dulu. Anda bisa melanjutkan IDP kapan saja dari daftar tim.'),
       h('div',{class:'row',style:'justify-content:flex-end;margin-top:10px'},h('button',{class:'btn ghost lg',id:'btn-stop-here',onclick:function(){ S.plan=null; S.noPlan=true; S.planDone=true; saveS(); tampil('mdone'); }},ic('check'),'Selesai sampai di sini'),
         h('button',{class:'btn primary lg',id:'btn-to-plan',onclick:function(){ S.noPlan=false; tampil('plan'); }},S.tipe==='baru'?'Lanjut susun Mini IDP':'Lanjut ke Sesi IDP',ic('right'))))); };
@@ -2756,8 +2805,8 @@ VIEWS.mdone=function(){ var note=h('div',null), codeEl=h('div',null), p=mgrPaylo
   ST.pack(Object.assign({t:'mgr3'},p)).then(function(code){ codeEl.textContent=''; add(codeEl,codeBlock(code,'Kode penilaian atasan + rencana (cadangan)')); });
   function kirim(){ note.textContent=''; if(S.demo){ add(note,noteBox('info','<b>Ini contoh pengisian, tidak ada yang disimpan.</b><br>Pada pengisian sungguhan, penilaian & rencana tersimpan otomatis ke database dan tampil di Talent Management.')); return; } if(S.saved&&S.savedSig===JSON.stringify(p.final)+JSON.stringify(p.plan)){ add(note,noteBox('ok',S.noPlan?'<b>Hasil asesmen sudah tersimpan. Terima kasih!</b><br>Rencana pengembangan bisa dilanjutkan kapan saja dari daftar tim (tanda <b>Lanjutkan IDP</b>).':(P.jenis==='idp2'?'<b>Data IDP sudah terkirim. Mohon menunggu.</b><br>Tim Talent Management sedang mereview hasil IDP Anda. Jika ada kendala, hubungi PD Officer / tim Talent Management.':'<b>Penilaian & '+(S.tipe==='baru'?'Mini IDP':'IDP')+' sudah tersimpan. Terima kasih!</b><br>Kode di bawah hanya cadangan.'))); return; }
     if(!canSave()){ add(note,noteBox('info','<b>Penilaian belum tersimpan.</b><br>Supaya tercatat, kirim kode di bawah ke PD Officer, cukup klik tombol <b>Kirim ke PD Officer</b>.')); return; }
-    add(note,noteBox('busy','Menyimpan penilaian…'));
-    persist('mgr3',p,'in/'+p.at.slice(0,7)+'/'+S.id+'_mgr3.json').then(function(){ S.saved=nowIso(); S.savedSig=JSON.stringify(p.final)+JSON.stringify(p.plan); S.dirty=false; saveS(); toast('Penilaian sudah tersimpan. Terima kasih!'); kirim(); })
+    var pg=progSave('Menyimpan penilaian…'); add(note,pg);
+    persist('mgr3',p,'in/'+p.at.slice(0,7)+'/'+S.id+'_mgr3.json').then(function(){ pg.selesai(); S.saved=nowIso(); S.savedSig=JSON.stringify(p.final)+JSON.stringify(p.plan); S.dirty=false; saveS(); toast('Penilaian sudah tersimpan. Terima kasih!'); kirim(); })
       .catch(function(err){ console.warn(err); note.textContent=''; add(note,noteBox('err','<b>Penilaian belum tersimpan.</b><br>Penyimpanan sedang gagal. Kirim kode di bawah ke PD Officer lewat tombol <b>Kirim ke PD Officer</b>.')); }); }
   kirim();
   return h('div',{class:'wrap mid'},h('div',{class:'card x donecard'},h('div',{class:'row nowrap',style:'gap:16px'},h('div',{class:'mascot',style:'width:88px;animation:none'},maskot('mm2')),
@@ -3955,7 +4004,10 @@ var TM = (function(){
   function hProfil(p,per){ var D=H(), box=h('div',{class:'grid2 hub2'});
     if(p){ var o={judul:p.judul,dept:p.dept,divisi:p.divisi,entitas:p.entitas,segmen:p.segmen,level:p.level,atasan:p.atasan||''};
       add(box,h('div',{class:'card x'},h('h3',{class:'sec-h'},'Posisi'),posForm(o),atasanField(D,p,o),h('div',{class:'row',style:'margin-top:12px'},h('button',{class:'btn primary',id:'btn-save-pos',onclick:function(){ save(function(X){ var q=MD.posById(X,p.id); var at_=o.atasan; delete o.atasan; Object.assign(q,o); o.atasan=at_; MD.setAtasan(X,q.id,MD.refId(X,at_)); q.levelCek=false; MD.ensureDept(X,q); if(q.holder&&X.people[q.holder.nik]) X.people[q.holder.nik].nama=q.holder.nama; MD.logH(X,'Ubah posisi '+q.id); },'Ubah posisi '+p.id); }},'Simpan posisi'),
-          p.levelCek?h('span',{class:'chip warn'},'Level ditebak otomatis, simpan untuk menandai sudah dicek'):null)));
+          p.levelCek?h('span',{class:'chip warn'},'Level ditebak otomatis, simpan untuk menandai sudah dicek'):null,
+          h('button',{class:'btn ghost danger-t',id:'btn-del-pos',style:'margin-left:auto',onclick:function(){ var D0=H(), anak=D0.pos.filter(function(q){ return q.atasan===p.id; }), up=p.atasan==='BOD'?'Managing Director':p.atasan&&MD.posById(D0,p.atasan)?MD.posById(D0,p.atasan).judul:'(tanpa atasan)';
+            if(!confirm('Hapus posisi "'+p.judul+'" ('+p.id+')?'+(p.holder?'\n\n• '+p.holder.nama+' akan menjadi tanpa posisi (datanya tetap ada).':'')+(anak.length?'\n• '+anak.length+' posisi bawahannya dipindah langsung ke '+up+'.':'')+'\n\nPosisi yang dihapus disimpan di arsip, tidak hilang permanen.')) return;
+            save(function(X){ MD.hapusPos(X,p.id); MD.logH(X,'Hapus posisi '+p.id+' '+p.judul); },'Hapus posisi '+p.id,'Posisi dihapus.').then(function(){ st.open=null; rer(); }); }},ic('trash'),'Hapus posisi'))));
       add(box,h('div',{class:'card x'},h('h3',{class:'sec-h'},'Pemegang posisi'),p.holder?h('div',{class:'stack'},h('p',null,h('b',null,p.holder.nama),' · NIK ',h('span',{class:'mono'},p.holder.nik),' · sejak ',fmtTgl(p.holder.dari),p.holder.rangkap?h('span',{class:'chip warn',style:'margin-left:8px'},'Rangkap jabatan'):null),
             (function(){ var pr=D2p(p); var L=MD.posOrang(H(),pr).filter(function(q){ return q.id!==p.id; }); return L.length?h('p',{class:'sub2'},'Juga memegang: '+L.map(function(q){ return q.judul+' ('+q.id+')'; }).join(', ')):null; })(),
             actingInfo(p),
@@ -4817,11 +4869,14 @@ var TM = (function(){
     var hitung=h('small',{class:'dim'});
     var ikBox=h('div',{class:'grid2'},h('label',{class:'f'},'Durasi ikatan (bulan)',h('input',{class:'input',type:'number',min:'0',id:'trc-ik-bln',value:o.ikatan.bulan||'',placeholder:'mis. 12',oninput:function(e){ o.ikatan.bulan=e.target.value; }})),h('label',{class:'f'},'Keterangan (opsional)',h('input',{class:'input',value:o.ikatan.ket||'',placeholder:'mis. nilai investasi, nomor perjanjian',oninput:function(e){ o.ikatan.ket=e.target.value; }})));
     ikBox.hidden=!o.ikatan.ada;
-    var PL=penyList(D);
+    var PL=penyList(D); if(o.penyelenggara&&PL.indexOf(o.penyelenggara)<0) PL.push(o.penyelenggara);
+    var pnyIn=h('input',{class:'input',id:'trc-peny-baru',placeholder:'Nama penyelenggara baru, mis. PT Mitra Edukasi',oninput:function(e){ o.penyelenggara=e.target.value; }}); pnyIn.hidden=true;
+    var pnySel=h('select',{class:'select',id:'trc-peny',onchange:function(e){ if(e.target.value==='__baru'){ pnyIn.hidden=false; pnyIn.value=''; o.penyelenggara=''; pnyIn.focus(); } else { pnyIn.hidden=true; o.penyelenggara=e.target.value; } }},PL.map(function(x){ return h('option',{value:x,selected:x===o.penyelenggara?true:null},x); }),h('option',{value:'__baru'},'+ Tambah penyelenggara baru…'));
+    var pnyBox=h('div',{class:'stack',style:'gap:6px'},pnySel,pnyIn);
     tutup=modal(baru?'Tambah training':'Edit training',[
       h('div',{class:'grid2'},h('label',{class:'f'},'Judul training *',h('input',{class:'input',id:'trc-judul',value:o.judul,placeholder:'mis. Problem Solving – Siklus PDCA',oninput:function(e){ o.judul=e.target.value; }})),h('label',{class:'f'},'Deskripsi singkat (opsional, tampil di sertifikat)',h('input',{class:'input',value:o.sub||'',placeholder:'mis. Menyusun akar masalah & rencana perbaikan',oninput:function(e){ o.sub=e.target.value; }}))),
       h('div',{class:'grid2'},h('label',{class:'f'},'Tanggal pelaksanaan *',h('input',{class:'input',type:'date',id:'trc-tgl',value:o.tgl,oninput:function(e){ o.tgl=e.target.value; }})),h('label',{class:'f'},'Sampai tanggal (opsional)',h('input',{class:'input',type:'date',value:o.tglSelesai||'',oninput:function(e){ o.tglSelesai=e.target.value; }}))),
-      h('div',{class:'grid2'},h('label',{class:'f'},'Penyelenggara',h('input',{class:'input',list:'trc-peny',value:o.penyelenggara||'',oninput:function(e){ o.penyelenggara=e.target.value; }}),h('datalist',{id:'trc-peny'},PL.map(function(x){ return h('option',{value:x}); }))),h('label',{class:'f'},'Narasumber (opsional)',h('input',{class:'input',value:o.narasumber||'',oninput:function(e){ o.narasumber=e.target.value; }}))),
+      h('div',{class:'grid2'},h('label',{class:'f'},'Penyelenggara',pnyBox),h('label',{class:'f'},'Narasumber (opsional)',h('input',{class:'input',value:o.narasumber||'',oninput:function(e){ o.narasumber=e.target.value; }}))),
       h('div',{class:'grid2'},h('label',{class:'f'},'Metode',sel_(['Offline','Online','Hybrid'],o.metode||'Offline',function(v){ o.metode=v; })),h('label',{class:'f'},'Lokasi / link (opsional)',h('input',{class:'input',value:o.lokasi||'',placeholder:'mis. Ruang Training Lt. 3',oninput:function(e){ o.lokasi=e.target.value; }}))),
       h('div',{class:'trc-ik'},h('label',{class:'mini-ck big'},h('input',{type:'checkbox',id:'trc-ik',checked:o.ikatan.ada?true:null,onchange:function(e){ o.ikatan.ada=e.target.checked; ikBox.hidden=!o.ikatan.ada; }}),'Ada ikatan dinas (opsional)'),ikBox),
       h('div',{class:'stack',style:'gap:6px'},h('div',{class:'row between'},h('b',null,'Peserta'),hitung),cari,hasil,
@@ -5251,7 +5306,7 @@ VIEWS.coach=function(){ COACH.render(); return h('div',{class:'wrap'},h('div',{i
 
 /* ===== mulai ===== */
 /* Cek versi: kalau browser/iframe (mis. SharePoint) masih memakai salinan lama dari cache, muat ulang sekali. */
-(function(){ var V='9c7ca8605f30'; if(location.protocol==='file:'||window.OFFLINE||V.indexOf('BUILD')>=0) return; try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(!j||!j.v||j.v===V) return; var k='chub_rl_'+j.v; if(sessionStorage.getItem(k)) return; sessionStorage.setItem(k,'1'); location.reload(); }).catch(function(){}); }catch(e){} })();
+(function(){ var V='3d90ae4fffef'; if(location.protocol==='file:'||window.OFFLINE||V.indexOf('BUILD')>=0) return; try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(!j||!j.v||j.v===V) return; var k='chub_rl_'+j.v; if(sessionStorage.getItem(k)) return; sessionStorage.setItem(k,'1'); location.reload(); }).catch(function(){}); }catch(e){} })();
 (function(){ render(); ST.loadCfg().then(function(){ if(G.view==='home'||G.view==='intro') render(); }); })();
 window.addEventListener('beforeunload',function(e){ if(S&&S.dirty&&!S.saved&&(G.view==='plan'||G.view==='cons')){ e.preventDefault(); e.returnValue=''; } });
 
