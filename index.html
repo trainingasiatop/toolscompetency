@@ -1956,12 +1956,16 @@ var WAJIB_AKT=[{k:'core',tipe:'70',teks:'Mencatat penerapan & bukti improvement 
 
 var MD = (function(){
   /* --- pernyataan per kompetensi: 2 perilaku kunci per level --- */
-  /* Skema karyawan baru "baru5": 4 kompetensi inti x 5 pernyataan (4 bertingkat L1-L4 + 1 jebakan). Urutan tampil diacak; jawaban disimpan per indeks di bawah. */
+  /* Skema karyawan baru "baru5": 4 kompetensi inti x 5 pernyataan (3 bertingkat L2-L4 + 2 jebakan yang terdengar positif; tiap jebakan "Ya" turun 1 level). Urutan tampil diacak; jawaban disimpan per indeks di bawah. */
   var BARU5={
-    ACH:[{lv:1,t:'Memahami target dan standar kualitas dari setiap tugas yang diberikan sebelum mulai mengerjakannya'},{lv:2,t:'Menyelesaikan tugas tepat waktu dan sesuai standar kualitas tanpa perlu terus diingatkan'},{lv:3,t:'Mengecek ulang hasil kerjanya sendiri dan mencari tahu penyebabnya ketika target belum tercapai'},{lv:4,t:'Menetapkan target pribadi di atas standar yang diminta dan menyusun langkah konkret untuk mencapainya'},{lv:0,trap:true,t:'Merasa cukup selama tugas sudah selesai, walaupun hasilnya belum sesuai standar yang diminta'}],
-    CIT:[{lv:1,t:'Memahami cara kerja dan prosedur yang berlaku sebelum mengusulkan perubahan'},{lv:2,t:'Mengusulkan ide perbaikan sederhana ketika menemukan cara kerja yang kurang efisien'},{lv:3,t:'Menggabungkan informasi dari berbagai sumber untuk menilai apakah sebuah ide layak dicoba'},{lv:4,t:'Mencoba cara baru dalam skala kecil, mengevaluasi hasilnya, lalu membagikannya ke tim'},{lv:0,trap:true,t:'Lebih memilih tetap memakai cara lama walaupun ada cara yang lebih baik, supaya tidak repot'}],
-    PBS:[{lv:1,t:'Mengenali masalah dalam tugasnya dan menjelaskannya kepada atasan dengan jelas dan akurat'},{lv:2,t:'Mencari akar penyebab masalah (misalnya dengan bertanya "kenapa" berulang kali), bukan hanya menyelesaikan gejalanya'},{lv:3,t:'Membandingkan beberapa alternatif solusi beserta untung-ruginya sebelum memutuskan'},{lv:4,t:'Memastikan solusi yang dijalankan benar-benar berhasil dan mencegah masalah yang sama terulang'},{lv:0,trap:true,t:'Langsung menyerahkan masalah ke atasan tanpa mencoba mencari tahu penyebabnya terlebih dahulu'}],
-    TWC:[{lv:1,t:'Memahami peran dan tanggung jawabnya di dalam tim'},{lv:2,t:'Menawarkan bantuan kepada rekan kerja yang membutuhkan tanpa harus diminta'},{lv:3,t:'Mengajak rekan berdiskusi dan mendengarkan pendapat yang berbeda sebelum mengambil keputusan bersama'},{lv:4,t:'Membangun kerja sama dengan tim atau departemen lain untuk menyelesaikan pekerjaan dan masalah bersama'},{lv:0,trap:true,t:'Lebih fokus menyelesaikan tugasnya sendiri dan kurang peduli apakah target tim tercapai'}]};
+    ACH:[{lv:2,t:'Menyelesaikan tugas tepat waktu dan sesuai standar kualitas tanpa perlu terus diingatkan'},{lv:3,t:'Mengecek ulang hasil kerjanya sendiri dan mencari tahu penyebabnya ketika target belum tercapai'},{lv:4,t:'Menetapkan target pribadi di atas standar yang diminta dan menyusun langkah konkret untuk mencapainya'},
+      {lv:0,trap:true,t:'Selalu menunggu arahan yang detail dari atasan supaya tidak salah langkah dalam bekerja'},{lv:0,trap:true,t:'Mengutamakan tugas cepat selesai, sedangkan detail kualitasnya bisa dirapikan belakangan'}],
+    CIT:[{lv:2,t:'Mengusulkan ide perbaikan sederhana ketika menemukan cara kerja yang kurang efisien'},{lv:3,t:'Menggabungkan informasi dari berbagai sumber untuk menilai apakah sebuah ide layak dicoba'},{lv:4,t:'Mencoba cara baru dalam skala kecil, mengevaluasi hasilnya, lalu membagikannya ke tim'},
+      {lv:0,trap:true,t:'Konsisten menjalankan cara kerja yang sudah biasa dipakai tanpa perlu mengubah apa pun'},{lv:0,trap:true,t:'Menyimpan ide perbaikan sampai benar-benar yakin idenya sempurna sebelum disampaikan'}],
+    PBS:[{lv:2,t:'Mencari akar penyebab masalah (misalnya dengan bertanya "kenapa" berulang kali), bukan hanya menyelesaikan gejalanya'},{lv:3,t:'Membandingkan beberapa alternatif solusi beserta untung-ruginya sebelum memutuskan'},{lv:4,t:'Memastikan solusi yang dijalankan benar-benar berhasil dan mencegah masalah yang sama terulang'},
+      {lv:0,trap:true,t:'Segera menyerahkan setiap masalah ke atasan supaya atasan yang menentukan solusinya'},{lv:0,trap:true,t:'Menyelesaikan masalah secepat mungkin tanpa perlu menghabiskan waktu mencari penyebabnya'}],
+    TWC:[{lv:2,t:'Menawarkan bantuan kepada rekan kerja yang membutuhkan tanpa harus diminta'},{lv:3,t:'Mengajak rekan berdiskusi dan mendengarkan pendapat yang berbeda sebelum mengambil keputusan bersama'},{lv:4,t:'Membangun kerja sama dengan tim atau departemen lain untuk menyelesaikan pekerjaan dan masalah bersama'},
+      {lv:0,trap:true,t:'Fokus menuntaskan tugasnya sendiri dulu supaya tidak merepotkan anggota tim lain'},{lv:0,trap:true,t:'Lebih memilih mengambil keputusan sendiri supaya pekerjaan tim cepat selesai'}]};
   var BARU5_CODES=['ACH','CIT','PBS','TWC'];
   function skemaNow(sk){ return sk!==undefined?sk:(typeof S!=='undefined'&&S&&S.skema)||''; }
   function statements(code,sk){ sk=skemaNow(sk); if(sk==='baru5'&&BARU5[code]) return BARU5[code].map(function(x,i){ return {lv:x.lv,i:i,t:x.t,trap:!!x.trap}; });
@@ -1972,8 +1976,8 @@ var MD = (function(){
     return KAMUS.filter(function(k){ if(target(k.code,level)<=0) return false; if(!k.teknis) return true; if(fin) return fin[k.code]!=null; return libCocok(k,e); }); }
   function minLv(code){ var k=kam(code); return k&&k.lv.length?k.lv[0].lv:1; }
   /* skor = level tertinggi yang kedua perilakunya "Ya", dengan setiap level di bawahnya minimal satu "Ya" */
-  function score(code,ans,sk){ sk=skemaNow(sk); if(sk==='baru5'&&BARU5[code]){ var it=BARU5[code], a5=ans||[], lvl=1; for(var q=1;q<=4;q++){ var ix=-1; it.forEach(function(x,j){ if(x.lv===q) ix=j; }); if(ix>=0&&a5[ix]===true) lvl=q; else break; }
-      var jeb=it.some(function(x,j){ return x.trap&&a5[j]===true; }); return Math.max(1,lvl-(jeb?1:0)); }
+  function score(code,ans,sk){ sk=skemaNow(sk); if(sk==='baru5'&&BARU5[code]){ var it=BARU5[code], a5=ans||[], lvl=1; for(var q=2;q<=4;q++){ var ix=-1; it.forEach(function(x,j){ if(x.lv===q) ix=j; }); if(ix>=0&&a5[ix]===true) lvl=q; else break; }
+      var jeb=it.filter(function(x,j){ return x.trap&&a5[j]===true; }).length; return Math.max(1,lvl-jeb); }
     var st=statements(code,sk), a=ans||[], by={}, lv, best=Math.max(1,minLv(code)-1);
     st.forEach(function(s,i){ (by[s.lv]=by[s.lv]||[]).push(a[i]===true); });
     var lvs=Object.keys(by).map(Number).sort(); for(var x=0;x<lvs.length;x++){ lv=lvs[x]; var arr=by[lv];
@@ -5350,7 +5354,7 @@ VIEWS.coach=function(){ COACH.render(); return h('div',{class:'wrap'},h('div',{i
 
 /* ===== mulai ===== */
 /* Cek versi: kalau browser/iframe (mis. SharePoint) masih memakai salinan lama dari cache, muat ulang sekali. */
-(function(){ var V='99c76e4451dc'; if(location.protocol==='file:'||window.OFFLINE||V.indexOf('BUILD')>=0) return; try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(!j||!j.v||j.v===V) return; var k='chub_rl_'+j.v; if(sessionStorage.getItem(k)) return; sessionStorage.setItem(k,'1'); location.reload(); }).catch(function(){}); }catch(e){} })();
+(function(){ var V='b3c9a15ac300'; if(location.protocol==='file:'||window.OFFLINE||V.indexOf('BUILD')>=0) return; try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(!j||!j.v||j.v===V) return; var k='chub_rl_'+j.v; if(sessionStorage.getItem(k)) return; sessionStorage.setItem(k,'1'); location.reload(); }).catch(function(){}); }catch(e){} })();
 (function(){ render(); ST.loadCfg().then(function(){ if(G.view==='home'||G.view==='intro') render(); }); })();
 window.addEventListener('beforeunload',function(e){ if(S&&S.dirty&&!S.saved&&(G.view==='plan'||G.view==='cons')){ e.preventDefault(); e.returnValue=''; } });
 
