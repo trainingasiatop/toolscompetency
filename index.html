@@ -5029,7 +5029,7 @@ var TM = (function(){
     var orang=people().filter(function(x){ return x.status!=='resign'; }).map(function(x){ var p=x.pos&&MD.posById(D,x.pos); return {nik:x.nik,nama:x.nama,jabatan:p?p.judul:(x.judulLama||''),dept:p?p.dept:(x.deptLama||''),level:p?p.level:(x.levelLama||'Staff'),ent:p?p.entitas:'',lvI:posIdx(p?p.level:'Staff')}; });
     var depts=Object.keys(orang.reduce(function(a,x){ if(x.dept) a[x.dept]=1; return a; },{})).sort(), ents=Object.keys(orang.reduce(function(a,x){ if(x.ent) a[x.ent]=1; return a; },{})).sort();
     if(T) (T.peserta||[]).forEach(function(p){ o.pilih[p.nik]=true; });
-    function daftar(){ var L=orang.filter(function(x){ if(o.ent&&x.ent!==o.ent) return false; if(o.sumber==='mgr') return MD.mgrUp(x.level); if(o.sumber==='semua') return true; if(o.sumber==='dept') return !!o.dept&&x.dept===o.dept; return !!o.pilih[x.nik]; });
+    function daftar(){ var L=orang.filter(function(x){ if(o.ent&&x.ent!==o.ent) return false; if(o.sumber==='mgr') return MD.mgrUp(x.level); if(o.sumber==='spv') return x.level==='Supervisor'; if(o.sumber==='staff') return x.level==='Staff'; if(o.sumber==='semua') return true; if(o.sumber==='dept') return !!o.dept&&x.dept===o.dept; return !!o.pilih[x.nik]; });
       if(o.sumber==='training'&&T) L=(T.peserta||[]).map(function(p){ return orang.filter(function(x){ return x.nik===p.nik; })[0]||{nik:p.nik,nama:p.nama,jabatan:p.jabatan||'',dept:p.dept||'',lvI:0}; });
       return L.sort(function(a,b){ return o.urut==='nama'?a.nama.localeCompare(b.nama):o.urut==='dept'?(String(a.dept).localeCompare(String(b.dept))||b.lvI-a.lvI||a.nama.localeCompare(b.nama)):(b.lvI-a.lvI||String(a.dept).localeCompare(String(b.dept))||a.nama.localeCompare(b.nama)); }); }
     var prev=h('div',{class:'abs-prev',id:'absPrev'}), hit=h('small',{class:'dim'}), pilihBox=h('div',{class:'stack',style:'gap:6px'}), deptSel=h('select',{class:'select',onchange:function(e){ o.dept=e.target.value; gambar(); }},h('option',{value:''},'– pilih departemen –'),depts.map(function(d){ return h('option',{value:d},d); }));
@@ -5038,7 +5038,7 @@ var TM = (function(){
     function gambar(){ deptSel.parentNode&&(deptSel.parentNode.hidden=o.sumber!=='dept'); pilihBox.hidden=o.sumber!=='pilih'; chips.textContent='';
       add(chips,Object.keys(o.pilih).map(function(k){ var x=orang.filter(function(y){ return y.nik===k; })[0]; return x?h('span',{class:'chip blue trc-chip'},x.nama,h('button',{type:'button',onclick:function(){ delete o.pilih[k]; gambar(); }},'×')):null; }));
       var L=daftar(); hit.textContent=L.length+' orang'; prev.textContent=''; prev.innerHTML=absTabel(L,o,false); }
-    var sumberOpt=[['mgr','Semua Manager ke atas'],['semua','Semua karyawan (semua departemen)'],['dept','Satu departemen'],['pilih','Pilih peserta satu per satu']]; if(T&&(T.peserta||[]).length) sumberOpt.unshift(['training','Peserta training ini ('+T.peserta.length+')']);
+    var sumberOpt=[['mgr','Semua Manager ke atas'],['spv','Semua Supervisor'],['staff','Semua Staff'],['semua','Semua karyawan (semua departemen)'],['dept','Satu departemen'],['pilih','Pilih peserta satu per satu']]; if(T&&(T.peserta||[]).length) sumberOpt.unshift(['training','Peserta training ini ('+T.peserta.length+')']);
     tutup=modal('Daftar absensi training',[
       h('div',{class:'grid2'},h('label',{class:'f'},'Judul training',h('input',{class:'input',id:'abs-judul',value:o.judul,placeholder:'mis. Business Presentation Skill',oninput:function(e){ o.judul=e.target.value; gambar(); }})),h('label',{class:'f'},'Tanggal',h('input',{class:'input',type:'date',value:o.tgl,oninput:function(e){ o.tgl=e.target.value; gambar(); }}))),
       h('div',{class:'grid2'},h('label',{class:'f'},'Tempat / link (opsional)',h('input',{class:'input',value:o.lokasi,oninput:function(e){ o.lokasi=e.target.value; gambar(); }})),h('label',{class:'f'},'Narasumber (opsional)',h('input',{class:'input',value:o.narasumber,oninput:function(e){ o.narasumber=e.target.value; gambar(); }}))),
@@ -5048,8 +5048,8 @@ var TM = (function(){
       (function(){ pilihBox.textContent=''; add(pilihBox,cari,hasil,chips); return pilihBox; })(),
       h('div',{class:'row between'},h('b',null,'Pratinjau'),hit),prev,
       h('div',{class:'row',style:'gap:8px;justify-content:flex-end;flex-wrap:wrap'},
-        h('button',{class:'btn ghost',id:'abs-teks',onclick:function(){ var L=daftar(); if(!L.length){ toast('Belum ada peserta.',true); return; } salin(absTeks(L,o),'Teks absensi disalin (kolom dipisah Tab).'); }},ic('copy'),'Salin teks'),
-        h('button',{class:'btn soft',id:'abs-salin',onclick:function(){ var L=daftar(); if(!L.length){ toast('Belum ada peserta.',true); return; } absSalinTabel(L,o); }},ic('copy'),'Salin tabel (Word/Excel)'),
+        h('button',{class:'btn ghost',id:'abs-teks',onclick:function(){ var L=daftar(); if(!L.length){ toast('Belum ada peserta.',true); return; } salin(absTeks(L,o),'Teks absensi disalin (kolom dipisah Tab).'); }},ic('copy'),'Salin teks biasa'),
+        h('button',{class:'btn soft',id:'abs-salin',onclick:function(){ var L=daftar(); if(!L.length){ toast('Belum ada peserta.',true); return; } absSalinTabel(L,o); }},ic('copy'),'Salin tabel (Word/Teams/Excel)'),
         h('button',{class:'btn primary',id:'abs-pdf',onclick:function(){ var L=daftar(); if(!L.length){ toast('Belum ada peserta.',true); return; } absPdf(L,o); }},ic('down'),'Unduh PDF'))],true);
     var sel2=deptSel; setTimeout(gambar,0); }
   function absJudul(o){ return 'DAFTAR HADIR TRAINING'; }
@@ -5061,6 +5061,10 @@ var TM = (function(){
     return '<div style="font-family:Calibri,Arial,sans-serif;color:#111"><h3 style="margin:0 0 8px;text-align:center;font-size:16px;letter-spacing:.04em">'+absJudul(o)+'</h3>'+info+
       '<table style="border-collapse:collapse;width:100%;font-size:13px"><thead><tr><th '+th+' width="6%">No</th><th '+th+' width="32%">Nama</th><th '+th+' width="34%">Jabatan</th><th '+th+' width="28%">Tanda Tangan</th></tr></thead><tbody>'+rows+'</tbody></table></div>'; }
   function absSalinTabel(L,o){ var html=absTabel(L,o,false), txt=absTeks(L,o);
+    /* Salin lewat seleksi halaman: tetap jadi tabel saat ditempel di Word/Teams/Outlook, juga saat dibuka di dalam SharePoint (iframe) */
+    try{ var box=document.createElement('div'); box.setAttribute('contenteditable','true'); box.style.cssText='position:fixed;left:-9999px;top:0;width:800px;background:#fff;color:#000'; box.innerHTML=html; document.body.appendChild(box);
+      var rg=document.createRange(); rg.selectNodeContents(box); var sl=window.getSelection(); sl.removeAllRanges(); sl.addRange(rg); var ok=document.execCommand('copy'); sl.removeAllRanges(); box.remove();
+      if(ok){ toast('Tabel absensi disalin. Tempel (Ctrl+V) di Word, Teams, Excel, atau Outlook.'); return; } }catch(e){}
     try{ if(navigator.clipboard&&window.ClipboardItem){ navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([txt],{type:'text/plain'})})]).then(function(){ toast('Tabel absensi disalin. Tempel (Ctrl+V) di Word, Excel, atau Outlook.'); }).catch(function(){ salin(txt,'Teks absensi disalin.'); }); return; } }catch(e){}
     salin(txt,'Teks absensi disalin.'); }
   function absPdf(L,o){ var w=window.open('','_blank'); if(!w){ toast('Pop-up diblokir browser. Izinkan pop-up untuk mengunduh PDF.',true); return; } var logo=(typeof LOGO!=='undefined'&&(LOGO[MAIN_ENT]||LOGO.asiatop))||'';
@@ -5438,7 +5442,7 @@ VIEWS.coach=function(){ COACH.render(); return h('div',{class:'wrap'},h('div',{i
 
 /* ===== mulai ===== */
 /* Cek versi: kalau browser/iframe (mis. SharePoint) masih memakai salinan lama dari cache, muat ulang sekali. */
-(function(){ var V='0a1ba3fe867f'; if(location.protocol==='file:'||window.OFFLINE||V.indexOf('BUILD')>=0) return; try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(!j||!j.v||j.v===V) return; var k='chub_rl_'+j.v; if(sessionStorage.getItem(k)) return; sessionStorage.setItem(k,'1'); location.reload(); }).catch(function(){}); }catch(e){} })();
+(function(){ var V='71de19010b51'; if(location.protocol==='file:'||window.OFFLINE||V.indexOf('BUILD')>=0) return; try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(!j||!j.v||j.v===V) return; var k='chub_rl_'+j.v; if(sessionStorage.getItem(k)) return; sessionStorage.setItem(k,'1'); location.reload(); }).catch(function(){}); }catch(e){} })();
 (function(){ render(); ST.loadCfg().then(function(){ if(G.view==='home'||G.view==='intro') render(); }); })();
 window.addEventListener('beforeunload',function(e){ if(S&&S.dirty&&!S.saved&&(G.view==='plan'||G.view==='cons')){ e.preventDefault(); e.returnValue=''; } });
 
