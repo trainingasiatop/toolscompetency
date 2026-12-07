@@ -4759,11 +4759,19 @@ var TM = (function(){
               .then(function(){ res1.innerHTML='<span style="color:var(--good)">✓ Tersambung.'+(pakai.v?' Semua TM sekarang cukup login dengan password TM.':'')+'</span>'; st.loaded=false; setTimeout(rer,900); })
               .catch(function(e){ if(prev!==tok) ST.setAdminTok(prev||null); res1.innerHTML='<span style="color:var(--bad)">'+esc(e.message)+'</span>'; }); }},'Simpan & tes'),
             ST.adminTok()&&!auto?h('button',{class:'btn danger',onclick:function(){ ST.setAdminTok(null); toast('Token dihapus dari perangkat ini.'); rer(); }},'Hapus token'):null));
-        return h('div',{class:'card x'},h('h3',{class:'sec-h'},'1. Koneksi database Talent Management'),
-          auto?noteBox('ok','<b>Koneksi otomatis aktif.</b> Semua anggota TM cukup login dengan password TM, tanpa token. '+(ST.adminTok()?'Perangkat ini sedang tersambung.':'')):noteBox('info','Tempel token admin <b>sekali</b> di sini. Setelah itu anggota TM lain cukup login dengan password TM.'),
-          auto?h('details',{style:'margin-top:10px'},h('summary',null,h('b',null,'Lanjutan: ganti token / repo')),fields):fields,res1,
-          h('p',{class:'sub2',style:'margin-top:8px'},'Catatan keamanan: token dikunci (terenkripsi) dengan password TM. Gunakan password TM yang kuat dan jangan dibagikan di luar tim TM.')); })(),
-      h('div',{class:'card x'},h('h3',{class:'sec-h'},'2. Akses Karyawan & Atasan (simpan otomatis)'),h('p',{class:'sub2'},'Token umum hanya untuk repo kotak masuk (private). Token dikunci dengan password masing-masing di data/cfg.json. Status: '+(ib?'aktif · '+ib.owner+'/'+ib.repo:'belum aktif')+'.'),
+        if(auto) return h('div',{class:'card x',id:'cardKoneksi'},h('h3',{class:'sec-h'},'1. Penyimpanan data'),noteBox('ok','<b>Tersambung.</b> Semua anggota TM cukup login dengan password TM. Data tersimpan otomatis.'));
+        return h('div',{class:'card x'},h('h3',{class:'sec-h'},'1. Koneksi database Talent Management'),noteBox('info','Penyiapan awal (sekali saja). Setelah itu anggota TM cukup login dengan password TM.'),fields,res1); })(),
+      ib?h('div',{class:'card x',id:'cardAkses'},h('h3',{class:'sec-h'},'2. Password Karyawan & Atasan'),h('p',{class:'sub2'},'Password untuk membuka pintu Karyawan dan User/Atasan. Isi yang ingin diganti, lalu konfirmasi dengan password TM.'),
+        h('div',{class:'grid3',style:'margin-top:10px'},f('Password karyawan (baru & existing)',a,'pe','text','karyawan'),f('Password atasan / user',a,'pm','text','user'),f('Password TM (konfirmasi)',a,'pa','password')),
+        h('div',{class:'row',style:'margin-top:10px'},h('button',{class:'btn primary',id:'btn-acc-save',onclick:function(){ if(!a.pe||!a.pm||!a.pa){ res2.textContent='Isi password karyawan, password atasan, dan password TM.'; return; } res2.textContent='Menyimpan…';
+          var salt=function(){ return Math.random().toString(36).slice(2)+Date.now().toString(36); }, se=salt(), sm=salt(), tok;
+          ST.checkAdmin(a.pa).then(function(ok){ if(!ok) throw new Error('Password TM salah.'); return ST.adminInbox(a.pa); })
+            .then(function(t){ tok=t||ST.inboxAdminTok(); if(!tok) throw new Error('Akses belum bisa diubah dari perangkat ini. Coba login ulang sebagai TM.'); return Promise.all([ST.hashPass(a.pe,se),ST.hashPass(a.pm,sm),ST.encWith(a.pe,tok),ST.encWith(a.pm,tok),ST.encWith(a.pa,tok)]); })
+            .then(function(x){ return ST.saveCfg(function(C){ C.v=2; var kk=C.r&&C.r.admin&&C.r.admin.k; C.r={emp:{hs:se,h:x[0],t:x[2]},mgr:{hs:sm,h:x[1],t:x[3]},admin:{t:x[4]}}; if(kk) C.r.admin.k=kk; }); })
+            .then(function(){ ST.setInboxAdminTok(tok); res2.innerHTML='<span style="color:var(--good)">✓ Password tersimpan. Karyawan: <b>'+esc(a.pe)+'</b> · Atasan: <b>'+esc(a.pm)+'</b>.</span>'; })
+            .catch(function(e){ res2.innerHTML='<span style="color:var(--bad)">'+esc(e.message)+'</span>'; }); }},'Simpan password'),
+          h('button',{class:'btn ghost',onclick:function(){ if(!H()) return; ST.writeDir(MD.buildDir(H())).then(function(ok){ toast(ok?'Daftar nama diperbarui.':'Belum bisa memperbarui daftar nama.',!ok); }).catch(function(e){ toast(e.message,true); }); }},'Perbarui daftar nama')),res2):
+h('div',{class:'card x'},h('h3',{class:'sec-h'},'2. Akses Karyawan & Atasan (simpan otomatis)'),h('p',{class:'sub2'},'Penyiapan awal akses karyawan & atasan.'),
         h('div',{class:'grid3',style:'margin-top:10px'},f('Owner kotak masuk',a,'owner'),f('Repo kotak masuk',a,'repo'),f('Token umum (hanya repo kotak masuk)',a,'tok','password','github_pat_…'),f('Password karyawan (baru & existing)',a,'pe','text','karyawan'),f('Password atasan / user',a,'pm','text','user'),f('Password TM (konfirmasi)',a,'pa','password')),
         h('div',{class:'row',style:'margin-top:10px'},h('button',{class:'btn primary',id:'btn-acc-save',onclick:function(){ if(!a.tok||!a.pe||!a.pm||!a.pa){ res2.textContent='Isi token umum, kedua password, dan password TM.'; return; } res2.textContent='Memeriksa…';
           var ibr={owner:a.owner,repo:a.repo,branch:'main'}, salt=function(){ return Math.random().toString(36).slice(2)+Date.now().toString(36); }, se=salt(), sm=salt();
@@ -5475,7 +5483,7 @@ VIEWS.coach=function(){ COACH.render(); return h('div',{class:'wrap'},h('div',{i
 
 /* ===== mulai ===== */
 /* Cek versi: kalau browser/iframe (mis. SharePoint) masih memakai salinan lama dari cache, muat ulang sekali. */
-(function(){ var V='4713027f87be'; if(location.protocol==='file:'||window.OFFLINE||V.indexOf('BUILD')>=0) return; try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(!j||!j.v||j.v===V) return; var k='chub_rl_'+j.v; if(sessionStorage.getItem(k)) return; sessionStorage.setItem(k,'1'); location.reload(); }).catch(function(){}); }catch(e){} })();
+(function(){ var V='467689140389'; if(location.protocol==='file:'||window.OFFLINE||V.indexOf('BUILD')>=0) return; try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(!j||!j.v||j.v===V) return; var k='chub_rl_'+j.v; if(sessionStorage.getItem(k)) return; sessionStorage.setItem(k,'1'); location.reload(); }).catch(function(){}); }catch(e){} })();
 (function(){ render(); ST.loadCfg().then(function(){ if(G.view==='home'||G.view==='intro') render(); }); })();
 window.addEventListener('beforeunload',function(e){ if(S&&S.dirty&&!S.saved&&(G.view==='plan'||G.view==='cons')){ e.preventDefault(); e.returnValue=''; } });
 
