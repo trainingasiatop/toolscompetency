@@ -2347,7 +2347,7 @@ function masuk(k){ G.role=k; var R=ROLES[k];
   if(ST.isUnlocked(R.gate)) return (window.OFFLINE&&k==='mgr')?mulaiTna():tampil('intro'); gate(k); }
 function gate(k){ var R=ROLES[k], inp=h('input',{class:'input',type:'password',id:'gatePass',placeholder:'Password',autocomplete:'off',style:'text-align:center'}), err=h('div',{class:'sub2',id:'gateErr',style:'color:var(--bad);min-height:18px'}), tutup;
   function ok(){ var v=inp.value; if(!v.trim()){ err.textContent='Password belum diisi.'; return; } err.textContent='Memeriksa…';
-    var p=k==='tm'?ST.checkAdmin(v).then(function(a){ if(!a) return {ok:false}; G.tmPass=v; return Promise.all([ST.adminInbox(v),ST.adminAuto(v)]).then(function(){ return {ok:true}; }); }):ST.unlock(R.gate,v);
+    var p=k==='tm'?ST.checkAdmin(v).then(function(a){ if(!a) return {ok:false}; G.tmPass=v; return Promise.all([ST.adminInbox(v),ST.adminAuto(v)]).then(function(){ if(typeof lmsCreds==='function') lmsCreds(); return {ok:true}; }); }):ST.unlock(R.gate,v);
     p.then(function(r){ if(!r.ok){ err.textContent='Password salah.'; inp.select(); return; } tutup(); if(k==='tm'){ TM.setUnlocked(); tampil('tm'); } else if(window.OFFLINE&&k==='mgr') mulaiTna(); else tampil('intro'); })
      .catch(function(){ err.textContent='Browser ini belum mendukung pemeriksaan password.'; }); }
   inp.addEventListener('keydown',function(e){ if(e.key==='Enter') ok(); });
@@ -3990,7 +3990,7 @@ var TM = (function(){
       .catch(function(e){ console.warn(e); st.inErr=e.message; return 0; }); }
   function migrasi(){ return ST.loadOld().then(function(old){ return ST.saveHub(function(D){ var n=0; if(old&&old.records) old.records.forEach(function(r){ MD.applyLegacyRecord(D,r); n++; }); D.migrasiV1=nowIso(); MD.logH(D,'Migrasi data Tools Competency v1: '+n+' data'); },'Migrasi data lama'); })
       .then(function(){ return pull(true); }).then(function(){ return ST.writeDir(MD.buildDir(H())).catch(function(){}); }); }
-  function save(mut,msg,ok){ st.busy=true; return ST.saveHub(mut,msg).then(function(D){ st.busy=false; ST.writeDir(MD.buildDir(D)).catch(function(){}); if(ok!==false) toast(ok||'Tersimpan.'); rer(); return D; })
+  function save(mut,msg,ok){ st.busy=true; return ST.saveHub(mut,msg).then(function(D){ st.busy=false; ST.writeDir(MD.buildDir(D)).catch(function(){}); if(typeof lmsAuto==='function') lmsAuto(D); if(ok!==false) toast(ok||'Tersimpan.'); rer(); return D; })
       .catch(function(e){ st.busy=false; toast('Gagal menyimpan: '+e.message,true); throw e; }); }
 
   function setupView(){ return h('div',{class:'stack lg'},h('div',{class:'pagehead'},h('span',{class:'eyebrow'},'Talent Management'),h('h1',null,'Aktifkan perangkat ini'),h('p',null,ST.autoTM()?'Sesi login sudah berakhir. Klik Kunci lalu masuk lagi dengan password TM.':'Koneksi database belum diatur. Admin TM cukup menempelkan token sekali di Pengaturan; setelah itu semua anggota TM tersambung otomatis hanya dengan password TM.')),
@@ -4752,6 +4752,7 @@ var TM = (function(){
 
   /* ---------- Master ---------- */
   function vMst(){ st.org=st.org||{div:'',q:'',open:{},buf:{}}; st.org.sub='master'; return vOrg(); }
+  window.yakinG=function(){ return yakin.apply(null,arguments); };
   function yakin(judul,pesan,okLabel,onOk,bahaya){ var tutup; tutup=modal('',[h('div',{class:'yakin-box',style:'text-align:center;padding:6px 4px'},h('div',{class:'yakin-ic',style:'width:56px;height:56px;border-radius:50%;margin:0 auto 12px;display:grid;place-items:center;font-size:32px;font-weight:800;line-height:1;color:'+(bahaya?'#b42318':'#b54708')+';background:'+(bahaya?'#fee4e2':'#fef0c7')},'!'),
       h('h3',{style:'margin:0 0 8px'},judul),h('p',{class:'sub2',style:'margin:0 auto 16px;max-width:460px;white-space:pre-line'},pesan),
       h('div',{class:'row',style:'justify-content:center;gap:8px'},h('button',{class:'btn ghost',id:'yakin-batal',onclick:function(){ tutup(); }},'Batal'),h('button',{class:'btn '+(bahaya?'danger':'primary'),id:'yakin-ok',onclick:function(){ tutup(); onOk(); }},okLabel||'Ya, lanjutkan')))]); }
@@ -5263,7 +5264,7 @@ function lmsUser(nama,used){ var w=lmsKata(nama); if(!w.length) return null; var
   var c=base+'ast', last=rest.length?rest[rest.length-1]:'', i=1;
   while(used[c]){ if(i<last.length){ c=base+last.slice(1,++i)+'ast'; } else { c=base+(i-last.length+1)+'ast'; i++; } }
   used[c]=1; return c; }
-function lmsPlan(bk,D,opt){ var L=(bk.data.people||[]).slice(), rows=MD.buildDir(D).filter(function(r){ return r.nama&&String(r.nama).trim(); }), byPid={};
+function lmsPlan(bk,D,opt){ var L=(bk.data.people||[]).slice(), rows=MD.buildDir(D).filter(function(r){ return r.nama&&String(r.nama).trim()&&!r.rk; }), byPid={};
   rows.forEach(function(r){ if(r.pid) byPid[r.pid]=r; });
   var pakai={}, hasil=[], used={};
   function cocok(r){ var nk=String(r.nik||'').trim(), nn=MD.nrm(r.nama); for(var i=0;i<L.length;i++){ var p=L[i]; if(pakai[p.id]) continue; if(nk&&String(p.nik||'').trim()===nk) return p; }
@@ -5281,10 +5282,65 @@ function lmsPlan(bk,D,opt){ var L=(bk.data.people||[]).slice(), rows=MD.buildDir
   return hasil; }
 function lmsSiapkan(plan,opt){ var now=new Date().toISOString();
   return Promise.all(plan.map(function(x){ var p=x.p; if(!(opt.reset||x.status==='baru')||!p.username) return null; var salt=Math.random().toString(36).slice(2,12); return sha256hex(salt+'|lca|'+p.username).then(function(hh){ p.salt=salt; p.hash=hh; p.pw=p.username; p.pwChangedAt=now; }); })); }
+/* ---- Sinkron otomatis Hub → Learning Center (Supabase RPC, akun admin LMS dikunci password TM) ---- */
+var LMSC={url:'https://bajiftlkrozwkhfowkyl.supabase.co',key:'sb_publishable_5ND8FdQI6xFdWFto3dCIOw_TfxWIzWo'};
+var LMSS={tok:'',busy:false,lagi:false,t:null,last:null,err:''};
+var LMS_F=['nama','username','nik','jabatan','departemen','divisi','level','entitas','segmen','atasan','doj','active'];
+function lmsRpc(fn,args){ var hd={'Content-Type':'application/json',apikey:LMSC.key}; if(/^eyJ/.test(LMSC.key)) hd.Authorization='Bearer '+LMSC.key;
+  return fetch(LMSC.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:hd,body:JSON.stringify(args||{})}).then(function(r){ return r.text().then(function(t){ var j=null; try{ j=t?JSON.parse(t):null; }catch(e){ j=t; }
+    if(!r.ok){ var m=(j&&(j.message||j.hint))||String(t||('HTTP '+r.status)); throw new Error(/LCA_AUTH/.test(m)?'LCA_AUTH':/LCA_CONFLICT/.test(m)?'LCA_CONFLICT':m); } return j; }); }); }
+function lmsCreds(){ var c=null; try{ c=JSON.parse(ST.ss('th_lms')||'null'); }catch(e){} if(c) return Promise.resolve(c); var k=(ST.cfg().lms||{}).k; if(!k||!G.tmPass) return Promise.resolve(null);
+  return ST.decWith(G.tmPass,k).then(function(t){ var o=JSON.parse(t); ST.ss('th_lms',JSON.stringify(o)); return o; }).catch(function(){ return null; }); }
+function lmsLogin(cr){ return lmsRpc('lca_login',{p_user:cr.u,p_pw:cr.p,p_kind:'admin'}).then(function(r){ if(!r||!r.token) throw new Error('Login admin LMS gagal: username / password salah.'); LMSS.tok=r.token; return r.token; }); }
+function lmsGet(cr){ function ambil(){ return lmsRpc('lca_admin_get',{p_token:LMSS.tok,p_keys:['people']}); }
+  return (LMSS.tok?ambil().catch(function(e){ if(e.message!=='LCA_AUTH') throw e; return lmsLogin(cr).then(ambil); }):lmsLogin(cr).then(ambil)).then(function(r){ var x=r&&r.people; return {people:(x&&x.value)||[],version:x?x.version:null}; }); }
+/* rencana sinkron: akun baru, data berubah, karyawan nonaktif → akun LMS nonaktif */
+function lmsRencana(srv,D){ var role={}, top=null; srv.forEach(function(p){ if(p.roleId){ role[p.roleId]=(role[p.roleId]||0)+1; if(!top||role[p.roleId]>role[top]) top=p.roleId; } });
+  var plan=lmsPlan({data:{people:srv,roles:[]}},D,{rename:false,reset:false}), now=new Date().toISOString(), out=[], n={baru:0,ubah:0,nonaktif:0,aktif:0};
+  var non={}; Object.keys(D.people).forEach(function(k){ var q=D.people[k]; if(q.status==='resign'){ non[String(q.nik)]=q; non['N:'+MD.nrm(q.nama)]=q; } });
+  plan.forEach(function(x){ var p=x.p, m=x.m;
+    if(x.status==='luar'){ var hq=(p.nik&&non[String(p.nik)])||non['N:'+MD.nrm(p.nama)]; if(hq&&p.active!==false){ p.active=false; p.nonaktifOleh='Competency Hub'; p.sinkron=now; n.nonaktif++; out.push({p:p,s:'nonaktif'}); } else out.push({p:m,s:''}); return; }
+    if(!p.roleId) p.roleId=top||undefined;
+    if(m&&m.active===false&&m.nonaktifOleh==='Competency Hub'){ p.active=true; delete p.nonaktifOleh; }
+    if(!m){ n.baru++; out.push({p:p,s:'baru'}); return; }
+    var beda=LMS_F.some(function(f){ return String(m[f]==null?'':m[f])!==String(p[f]==null?'':p[f]); });
+    if(beda){ if(m.active===false&&p.active) n.aktif++; else n.ubah++; out.push({p:p,s:'ubah'}); } else out.push({p:m,s:''}); });
+  return {out:out,n:n,total:n.baru+n.ubah+n.nonaktif+n.aktif}; }
+function lmsTulis(cr,D,paksa){ return lmsGet(cr).then(function(g){ var R=lmsRencana(g.people,D); if(!R.total&&!paksa) return {R:R,tulis:false};
+    return lmsSiapkan(R.out.map(function(x){ return {p:x.p,status:x.s==='baru'?'baru':'x'}; }),{reset:false}).then(function(){
+      return lmsRpc('lca_admin_put',{p_token:LMSS.tok,p_key:'people',p_value:R.out.map(function(x){ return x.p; }),p_base:g.version}); }).then(function(){ return {R:R,tulis:true}; }); }); }
+function lmsAuto(D){ var c=ST.cfg().lms; if(!c||!c.on||window.OFFLINE) return; clearTimeout(LMSS.t); LMSS.t=setTimeout(function(){ lmsJalan(D); },1200); }
+function lmsJalan(D){ if(LMSS.busy){ LMSS.lagi=true; return; } LMSS.busy=true; LMSS.err='';
+  lmsCreds().then(function(cr){ if(!cr) throw new Error('Login ulang sebagai TM agar sinkron LMS berjalan.');
+    return lmsTulis(cr,D).catch(function(e){ if(e.message==='LCA_CONFLICT') return lmsTulis(cr,D); throw e; }); })
+    .then(function(x){ LMSS.last={at:new Date().toISOString(),n:x.R.n,tulis:x.tulis}; ST.ss('th_lms_last',JSON.stringify(LMSS.last)); if(x.tulis){ var n=x.R.n; toast('LMS tersinkron: '+[n.baru?n.baru+' akun baru':'',n.ubah?n.ubah+' diperbarui':'',n.nonaktif?n.nonaktif+' dinonaktifkan':'',n.aktif?n.aktif+' diaktifkan lagi':''].filter(Boolean).join(', ')+'.'); } })
+    .catch(function(e){ LMSS.err=e.message; toast('Sinkron LMS gagal: '+e.message,true); })
+    .then(function(){ LMSS.busy=false; if(LMSS.lagi){ LMSS.lagi=false; lmsJalan(typeof H==='function'?H():D); } }); }
+function lmsKartuAuto(ctx){ var c=ST.cfg().lms||{}, f={u:'',p:'',tm:''}, res=h('div',{class:'sub2',id:'lmsAutoRes',style:'margin-top:8px'}), last=LMSS.last||(function(){ try{ return JSON.parse(ST.ss('th_lms_last')||'null'); }catch(e){ return null; } })();
+  function fld(l,k,type){ return h('div',{class:'field'},h('label',null,l),h('input',{class:'input',type:type||'text',id:'lmsa-'+k,oninput:function(e){ f[k]=e.target.value; }})); }
+  function ringkas(n){ return n.baru+' akun baru · '+n.ubah+' data diperbarui · '+n.nonaktif+' dinonaktifkan'+(n.aktif?' · '+n.aktif+' diaktifkan lagi':''); }
+  function unduhCadangan(people){ unduh('Cadangan_Peserta_LMS_'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({type:'lca-people-backup',at:new Date().toISOString(),people:people}),'application/json'); }
+  if(c.on) return h('div',{class:'card x',id:'lmsAuto'},h('h3',{class:'sec-h'},'Sinkron otomatis ke Learning Center'),
+    noteBox('ok','<b>Aktif.</b> Setiap perubahan di Competency Hub (karyawan baru, pindah jabatan/departemen, Vacant, Nonaktif) langsung dikirim ke daftar peserta LMS. Karyawan Nonaktif → akunnya dinonaktifkan (riwayat belajar tetap ada).'),
+    h('p',{class:'sub2',style:'margin-top:8px'},last?'Sinkron terakhir: '+fmtTgl(last.at)+' '+new Date(last.at).toTimeString().slice(0,5)+' · '+(last.tulis?ringkas(last.n):'tidak ada perubahan'):'Belum ada sinkron di sesi ini.'),LMSS.err?h('p',{class:'sub2',style:'color:var(--bad)'},LMSS.err):null,
+    h('div',{class:'row',style:'margin-top:10px;gap:8px'},h('button',{class:'btn primary',id:'btn-lms-now',onclick:function(){ lmsJalan(ctx.H()); setTimeout(function(){ ctx.rer(); },2500); }},ic('swap'),'Sinkronkan sekarang'),
+      h('button',{class:'btn ghost',id:'btn-lms-off',onclick:function(){ yakinG('Matikan sinkron otomatis?','Perubahan di Hub tidak lagi dikirim ke LMS sampai diaktifkan kembali.','Ya, matikan',function(){ ST.saveCfg(function(C){ C.lms=C.lms||{}; C.lms.on=false; }).then(function(){ ST.ss('th_lms',null); toast('Sinkron otomatis dimatikan.'); ctx.rer(); }); },true); }},'Matikan')));
+  return h('div',{class:'card x',id:'lmsAuto'},h('h3',{class:'sec-h'},'Sinkron otomatis ke Learning Center'),
+    h('p',{class:'sub2'},'Hubungkan sekali dengan akun admin LMS. Setelah aktif, karyawan baru otomatis dibuatkan akun LMS (username pola LMS, password awal = username), perubahan jabatan/departemen ikut terbarui, dan karyawan Nonaktif akunnya dinonaktifkan. Akun admin dikunci (terenkripsi) dengan password TM.'),
+    h('div',{class:'grid3',style:'margin-top:10px'},fld('Username admin LMS','u'),fld('Password admin LMS','p','password'),G.tmPass?null:fld('Password TM (konfirmasi)','tm','password')),
+    h('div',{class:'row',style:'margin-top:10px'},h('button',{class:'btn primary',id:'btn-lms-cek',onclick:function(){ var tm=G.tmPass||f.tm; if(!f.u||!f.p||!tm){ res.textContent='Isi username & password admin LMS'+(G.tmPass?'':' dan password TM')+'.'; return; } res.textContent='Memeriksa…';
+      var cr={u:f.u.trim(),p:f.p}, g0;
+      ST.checkAdmin(tm).then(function(ok){ if(!ok) throw new Error('Password TM salah.'); LMSS.tok=''; return lmsGet(cr); }).then(function(g){ g0=g; var R=lmsRencana(g.people,ctx.H()); res.textContent='';
+        add(res,h('div',{class:'nt b',id:'lmsAutoPrev'},h('b',null,'Tersambung ke LMS ('+g.people.length+' peserta). '),'Sinkron pertama akan mengubah: '+ringkas(R.n)+'.',h('div',{class:'row',style:'margin-top:8px;gap:8px'},
+          h('button',{class:'btn primary',id:'btn-lms-aktif',onclick:function(){ yakinG('Aktifkan sinkron otomatis?','Sinkron pertama: '+ringkas(R.n)+'.\nSalinan data peserta LMS saat ini diunduh dulu sebagai cadangan.','Ya, aktifkan',function(){ unduhCadangan(g0.people); res.textContent='Menyinkronkan…';
+            lmsTulis(cr,ctx.H()).then(function(x){ LMSS.last={at:new Date().toISOString(),n:x.R.n,tulis:x.tulis}; ST.ss('th_lms_last',JSON.stringify(LMSS.last)); return ST.encWith(tm,JSON.stringify(cr)); }).then(function(k){ return ST.saveCfg(function(C){ C.lms={on:true,k:k,at:new Date().toISOString()}; }); })
+              .then(function(){ ST.ss('th_lms',JSON.stringify(cr)); toast('Sinkron otomatis LMS aktif.'); ctx.rer(); }).catch(function(e){ res.innerHTML='<span style="color:var(--bad)">'+esc(e.message)+'</span>'; }); }); }},'Aktifkan & sinkron sekarang')))); })
+        .catch(function(e){ res.innerHTML='<span style="color:var(--bad)">'+esc(e.message)+'</span>'; }); }},'Hubungkan & cek')),res); }
 function setLms(ctx){ var box=h('div',{class:'stack',id:'lmsBox'});
   function gambar(){ box.textContent=''; var P=LMSX.plan, n={baru:0,update:0,ganti:0,luar:0};
+    add(box,lmsKartuAuto(ctx));
     (P||[]).forEach(function(x){ n[x.status]++; });
-    add(box,h('div',{class:'card x'},h('h3',{class:'sec-h'},'Sinkron peserta Learning Center (LMS)'),h('p',{class:'sub2'},'Menyamakan daftar peserta LMS dengan database Competency Hub: nama, NIK, jabatan, departemen, divisi, level, entitas, dan atasan. Data peserta LMS tetap tersimpan di server LMS (Supabase); hub hanya menyiapkan file pemulihannya.'),
+    add(box,h('div',{class:'card x'},h('h3',{class:'sec-h'},'Cara manual: sinkron lewat Full Backup'),h('p',{class:'sub2'},'Menyamakan daftar peserta LMS dengan database Competency Hub: nama, NIK, jabatan, departemen, divisi, level, entitas, dan atasan. Data peserta LMS tetap tersimpan di server LMS (Supabase); hub hanya menyiapkan file pemulihannya.'),
       h('ol',{class:'steps-ol sm'},h('li',null,'Di admin LMS: menu Backup › ',h('b',null,'Unduh Full Backup'),'. Jangan ubah LMS sampai langkah 4 selesai.'),h('li',null,'Unggah file itu di sini, cek pratinjaunya.'),h('li',null,'Klik ',h('b',null,'Unduh backup LMS tersinkron'),'.'),h('li',null,'Di admin LMS: Backup › ',h('b',null,'Restore'),' file tersebut (LMS otomatis mengunduh backup kondisi sebelumnya).'),h('li',null,'Bagikan akun dari ',h('b',null,'Daftar akun (Excel)'),'. Login: username atau NIK, password = username.')),
       h('div',{class:'row',style:'margin-top:10px;gap:14px'},h('label',{class:'row nowrap',style:'gap:6px'},h('input',{type:'checkbox',id:'lmsRename',checked:LMSX.opt.rename,onchange:function(e){ LMSX.opt.rename=e.target.checked; hitung(); }}),'Ganti semua username sesuai pola (nama depan + inisial + ast)'),
         h('label',{class:'row nowrap',style:'gap:6px'},h('input',{type:'checkbox',id:'lmsReset',checked:LMSX.opt.reset,onchange:function(e){ LMSX.opt.reset=e.target.checked; gambar(); }}),'Reset semua password = username')),
@@ -5535,7 +5591,7 @@ VIEWS.coach=function(){ COACH.render(); return h('div',{class:'wrap'},h('div',{i
 
 /* ===== mulai ===== */
 /* Cek versi: kalau browser/iframe (mis. SharePoint) masih memakai salinan lama dari cache, muat ulang sekali. */
-(function(){ var V='3aaffd6c75ab'; if(location.protocol==='file:'||window.OFFLINE||V.indexOf('BUILD')>=0) return; try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(!j||!j.v||j.v===V) return; var k='chub_rl_'+j.v; if(sessionStorage.getItem(k)) return; sessionStorage.setItem(k,'1'); location.reload(); }).catch(function(){}); }catch(e){} })();
+(function(){ var V='a0139b417814'; if(location.protocol==='file:'||window.OFFLINE||V.indexOf('BUILD')>=0) return; try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(!j||!j.v||j.v===V) return; var k='chub_rl_'+j.v; if(sessionStorage.getItem(k)) return; sessionStorage.setItem(k,'1'); location.reload(); }).catch(function(){}); }catch(e){} })();
 (function(){ render(); ST.loadCfg().then(function(){ if(G.view==='home'||G.view==='intro') render(); }); })();
 window.addEventListener('beforeunload',function(e){ if(S&&S.dirty&&!S.saved&&(G.view==='plan'||G.view==='cons')){ e.preventDefault(); e.returnValue=''; } });
 
