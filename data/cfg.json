@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2026-11-26T02:46:34.365Z",
+ "updated": "2026-12-10T03:23:55.402Z",
  "inbox": {
   "owner": "trainingasiatop",
   "repo": "tcinbox",
@@ -43,5 +43,14 @@
   "repo": "talenthub-data",
   "branch": "main",
   "path": "hub.json"
+ },
+ "lms": {
+  "k": {
+   "salt": "brRX0oPg0PPKv98w8bDvlw==",
+   "iv": "t63E/cBQ2DYqvIvd",
+   "ct": "uBAfPpBSBBVTvgdlxJw8PtqsnYQyY3YXBwlSrXD0beD/3RDAH8L6"
+  },
+  "kal": true,
+  "at": "2026-12-10T03:23:55.402Z"
  }
 }
