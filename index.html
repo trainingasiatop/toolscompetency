@@ -3991,6 +3991,7 @@ var TM = (function(){
     ST.loadCfg(true).then(function(){ if(!ST.adminTok()) return null; return ST.loadHub(true); })
       .then(function(d){ if(d&&d.pos.some(function(p){ return p.level==='President Director'; })) return ST.saveHub(function(X){ X.pos.forEach(function(p){ if(p.level==='President Director') p.level='Managing Director'; }); MD.logH(X,'Level President Director → Managing Director'); },'Managing Director').then(function(){ return d; }); return d; })
       .then(function(d){ if(d&&d.pos.some(perluDir)) return ST.saveHub(function(X){ X.pos.forEach(function(p){ if(perluDir(p)){ p.level='Director'; p.levelCek=false; if(!p.atasan) p.atasan='BOD'; } }); MD.logH(X,'Level Director untuk jabatan direktur'); },'Level Director'); return d; })
+      .then(function(d){ if(d&&typeof lmsKalAwal==='function') setTimeout(function(){ lmsKalAwal(d); },1500); return d; })
       .then(function(d){ if(d&&!d.migrasiV1) return migrasi(); if(d) return pull(); })
       .catch(function(e){ st.err=e.message==='no-token'?null:e.message; })
       .then(function(){ st.busy=false; st.loaded=true; if(G.view==='tm') rer(); }); }
@@ -5373,8 +5374,13 @@ function lmsCredsTanya(){ return lmsCreds().then(function(cr){ if(cr||!(ST.cfg()
       h('div',{class:'row',style:'justify-content:flex-end;gap:8px'},h('button',{class:'btn ghost',onclick:function(){ tutup(); akhir(null); }},'Nanti saja'),h('button',{class:'btn primary',id:'lmsTanyaOk',onclick:function(){ ST.checkAdmin(v.p).then(function(b){ if(!b){ err.innerHTML='<div class="nt r">Password TM salah.</div>'; return; } G.tmPass=v.p; return lmsCreds().then(function(cr){ tutup(); akhir(cr); }); }); }},'Lanjut'))]);
     setTimeout(function(){ var i=document.getElementById('lmsTanyaPw'); if(i) i.focus(); },60); });
   return LMS_TANYA; }); }
-function lmsCreds(){ var c=null; try{ c=JSON.parse(ST.ss('th_lms')||'null'); }catch(e){} if(c) return Promise.resolve(c); var k=(ST.cfg().lms||{}).k; if(!k||!G.tmPass) return Promise.resolve(null);
-  return ST.decWith(G.tmPass,k).then(function(t){ var o=JSON.parse(t); ST.ss('th_lms',JSON.stringify(o)); return o; }).catch(function(){ return null; }); }
+function lmsCreds(){ var c=null; try{ c=JSON.parse(ST.ss('th_lms')||'null'); }catch(e){} if(c) return Promise.resolve(c); var L=ST.cfg().lms||{}, at=ST.adminTok();
+  function simpan(o){ ST.ss('th_lms',JSON.stringify(o)); if(at&&!L.kt) ST.encWith(at,JSON.stringify(o)).then(function(kt){ return ST.saveCfg(function(C){ C.lms=Object.assign({},C.lms||{},{kt:kt}); }); }).catch(function(){}); return o; }
+  if(L.kt&&at) return ST.decWith(at,L.kt).then(function(t){ return simpan(JSON.parse(t)); }).catch(function(){ return L.k&&G.tmPass?ST.decWith(G.tmPass,L.k).then(function(t){ return simpan(JSON.parse(t)); }).catch(function(){ return null; }):null; });
+  if(!L.k||!G.tmPass) return Promise.resolve(null);
+  return ST.decWith(G.tmPass,L.k).then(function(t){ return simpan(JSON.parse(t)); }).catch(function(){ return null; }); }
+function lmsKalAwal(D){ var L=ST.cfg().lms||{}; if(window.OFFLINE||LMSS.kalAwal||!D||!(L.kal||L.on)||!L.k) return; LMSS.kalAwal=true;
+  lmsCreds().then(function(cr){ if(cr) return lmsKalSync(D); }).catch(function(){ LMSS.kalAwal=false; }); }
 function lmsLogin(cr){ return lmsRpc('lca_login',{p_user:cr.u,p_pw:cr.p,p_kind:'admin'}).then(function(r){ if(!r||!r.token) throw new Error('Login admin LMS gagal: username / password salah.'); LMSS.tok=r.token; return r.token; }); }
 function lmsGet(cr){ function ambil(){ return lmsRpc('lca_admin_get',{p_token:LMSS.tok,p_keys:['people']}); }
   return (LMSS.tok?ambil().catch(function(e){ if(e.message!=='LCA_AUTH') throw e; return lmsLogin(cr).then(ambil); }):lmsLogin(cr).then(ambil)).then(function(r){ var x=r&&r.people; return {people:(x&&x.value)||[],version:x?x.version:null}; }); }
@@ -5401,7 +5407,7 @@ function lmsKalHubungkan(done,getD){ var f={u:'',p:'',tm:''}, err=h('div'), tutu
     h('div',{class:'grid2'},fld('Username admin LMS','u'),fld('Password admin LMS','p','password')),G.tmPass?null:fld('Password TM (konfirmasi)','tm','password'),err,
     h('div',{class:'row',style:'justify-content:flex-end;gap:8px'},h('button',{class:'btn ghost',onclick:function(){ tutup(); }},'Batal'),h('button',{class:'btn primary',id:'lk-ok',onclick:function(){ var tm=G.tmPass||f.tm, cr={u:f.u.trim(),p:f.p}; if(!cr.u||!cr.p||!tm){ err.innerHTML='<div class="nt r">Lengkapi isian.</div>'; return; } err.innerHTML='<p class="sub2">Menghubungkan…</p>';
       ST.checkAdmin(tm).then(function(ok){ if(!ok) throw new Error('Password TM salah.'); LMSS.tok=''; return lmsLogin(cr); }).then(function(){ return ST.encWith(tm,JSON.stringify(cr)); })
-        .then(function(k){ return ST.saveCfg(function(C){ C.lms=Object.assign({},C.lms||{},{k:k,kal:true,at:new Date().toISOString()}); }); }).then(function(){ ST.ss('th_lms',JSON.stringify(cr)); return lmsKalSync(getD(),true); })
+        .then(function(k){ var at=ST.adminTok(); return (at?ST.encWith(at,JSON.stringify(cr)):Promise.resolve('')).then(function(kt){ return ST.saveCfg(function(C){ C.lms=Object.assign({},C.lms||{},{k:k,kal:true,at:new Date().toISOString()},kt?{kt:kt}:{}); }); }); }).then(function(){ ST.ss('th_lms',JSON.stringify(cr)); return lmsKalSync(getD(),true); })
         .then(function(){ tutup(); toast('Kalender LMS tersambung & tersinkron.'); if(done) done(); }).catch(function(e){ err.innerHTML='<div class="nt r">'+esc(e.message)+'</div>'; }); }},'Hubungkan & sinkron'))]); }
 function lmsSiap(){ return lmsCreds().then(function(cr){ return !!cr; }); }
 function lmsContentUbah(fn){ return lmsCredsTanya().then(function(cr){ if(!cr) throw new Error('LMS belum terhubung. Aktifkan di Pengaturan › Peserta LMS (Sinkron otomatis), lalu coba lagi.');
@@ -5437,7 +5443,7 @@ function lmsKartuAuto(ctx){ var c=ST.cfg().lms||{}, f={u:'',p:'',tm:''}, res=h('
     h('div',{class:'grid3',style:'margin-top:10px'},fld('Username admin LMS','u'),fld('Password admin LMS','p','password'),G.tmPass?null:fld('Password TM (konfirmasi)','tm','password')),
     h('div',{class:'row',style:'margin-top:10px'},h('button',{class:'btn primary',id:'btn-lms-cek',onclick:function(){ var tm=G.tmPass||f.tm; if(!f.u||!f.p||!tm){ res.textContent='Isi username & password admin LMS'+(G.tmPass?'':' dan password TM')+'.'; return; } res.textContent='Memeriksa…';
       var cr={u:f.u.trim(),p:f.p}, g0;
-      ST.checkAdmin(tm).then(function(ok){ if(!ok) throw new Error('Password TM salah.'); LMSS.tok=''; return lmsGet(cr); }).then(function(g){ g0=g; var R=lmsRencana(g.people,ctx.H()); res.textContent='';
+      ST.checkAdmin(tm).then(function(ok){ if(!ok) throw new Error('Password TM salah.'); return lmsLogin(cr); }).then(function(){ return lmsGet(cr); }).then(function(g){ g0=g; var R=lmsRencana(g.people,ctx.H()); res.textContent='';
         add(res,h('div',{class:'nt b',id:'lmsAutoPrev'},h('b',null,'Tersambung ke LMS ('+g.people.length+' peserta). '),'Sinkron pertama akan mengubah: '+ringkas(R.n)+'.',h('div',{class:'row',style:'margin-top:8px;gap:8px'},
           h('button',{class:'btn primary',id:'btn-lms-aktif',onclick:function(){ yakinG('Aktifkan sinkron otomatis?','Sinkron pertama: '+ringkas(R.n)+'.\nSalinan data peserta LMS saat ini diunduh dulu sebagai cadangan.','Ya, aktifkan',function(){ unduhCadangan(g0.people); res.textContent='Menyinkronkan…';
             lmsTulis(cr,ctx.H()).then(function(x){ LMSS.last={at:new Date().toISOString(),n:x.R.n,tulis:x.tulis}; ST.ss('th_lms_last',JSON.stringify(LMSS.last)); return ST.encWith(tm,JSON.stringify(cr)); }).then(function(k){ return ST.saveCfg(function(C){ C.lms={on:true,k:k,at:new Date().toISOString()}; }); })
@@ -5702,7 +5708,7 @@ VIEWS.coach=function(){ COACH.render(); return h('div',{class:'wrap'},h('div',{i
 
 /* ===== mulai ===== */
 /* Cek versi: kalau browser/iframe (mis. SharePoint) masih memakai salinan lama dari cache, muat ulang sekali. */
-(function(){ var V='9232050cb43d'; if(location.protocol==='file:'||window.OFFLINE||V.indexOf('BUILD')>=0) return; try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(!j||!j.v||j.v===V) return; var k='chub_rl_'+j.v; if(sessionStorage.getItem(k)) return; sessionStorage.setItem(k,'1'); location.reload(); }).catch(function(){}); }catch(e){} })();
+(function(){ var V='da902a46d7c5'; if(location.protocol==='file:'||window.OFFLINE||V.indexOf('BUILD')>=0) return; try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(!j||!j.v||j.v===V) return; var k='chub_rl_'+j.v; if(sessionStorage.getItem(k)) return; sessionStorage.setItem(k,'1'); location.reload(); }).catch(function(){}); }catch(e){} })();
 (function(){ render(); ST.loadCfg().then(function(){ if(G.view==='home'||G.view==='intro') render(); }); })();
 window.addEventListener('beforeunload',function(e){ if(S&&S.dirty&&!S.saved&&(G.view==='plan'||G.view==='cons')){ e.preventDefault(); e.returnValue=''; } });
 
