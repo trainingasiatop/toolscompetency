@@ -1166,6 +1166,12 @@ details.grp+details.grp{margin-top:0}
 .impmore>summary{cursor:pointer;list-style:none;display:flex;align-items:center}.impmore>summary::before{content:'▸';margin-right:8px;color:#1F5BFF}.impmore[open]>summary::before{content:'▾'}
 .trc-abs{border:1px dashed var(--line,#D6E0F0);border-radius:12px;padding:12px 14px;background:var(--bg2,#F6F9FF)}
 
+.gd-box{background:var(--soft,#f6f8fc);border:1px solid var(--line,#e5e7eb);border-radius:12px;padding:12px 14px;margin:2px 0 6px}
+.gd-tbl td,.gd-tbl th{font-size:13px;vertical-align:top}
+.gd-tbl tr.gd-no td{background:rgba(220,38,38,.04)}
+tr.gd-open>td{background:rgba(37,99,235,.05)}
+.gd-cell{white-space:nowrap}
+
 </style>
 </head>
 <body>
@@ -2249,7 +2255,23 @@ var MD = (function(){
     plan.hilang.forEach(function(x){ if(pilih&&pilih['h:'+x.pid]===false) return; vacate(H,x.pid,'Tidak ada di tarikan absen (resign/keluar)',tgl); n++; });
     logH(H,'Sinkron tarikan absen: '+n+' perubahan'); return n; }
 
-  return {gantiNik:gantiNik,renameDept:renameDept,renameDivisi:renameDivisi,nonaktifkan:nonaktifkan,hapusOrang:hapusOrang,jabatanTerakhir:jabatanTerakhir,urut10:urut10,inkonsisten:inkonsisten,belumL2:belumL2,prioGap:prioGap,applyTim:applyTim,revertTim:revertTim,mgrUp:mgrUp,penilaiOf:penilaiOf,applyStruktur:applyStruktur,isBOD:isBOD,atasanOf:atasanOf,bawahan:bawahan,rantai:rantai,timSemua:timSemua,setAtasan:setAtasan,cariPos:cariPos,refId:refId,statements:statements,jebakan:jebakan,BARU5:BARU5,compsFor:compsFor,score:score,answered:answered,status:status,gapRows:gapRows,devFor:devFor,blankMini:blankMini,blankIdp:blankIdp,newTarget:newTarget,qualityGate:qualityGate,jam:jam,addMonths:addMonths,addDays:addDays,
+  /* Penyetaraan ke Competency Guide (form Mid Year): level Guide untuk tiap pernyataan ITMS (urut 1–10).
+     Disusun dari perbandingan perilaku: PBS/COM/LDS di Hub bergeser dibanding Guide. Kompetensi lain di luar Guide = 1:1. */
+  var GUIDE={ACH:{m:[1,1,2,2,3,3,4,4,4,4],ket:'Sama sampai L4. Pernyataan L5 Hub masih level tim, setara L4 Guide.'},
+    CIT:{m:[1,1,2,2,3,3,4,4,5,5],ket:'Sejalan 1:1 dengan Guide.'},
+    TWC:{m:[1,1,2,2,3,3,4,4,5,5],ket:'Sejalan 1:1 dengan Guide.'},
+    PBS:{m:[1,1,3,3,3,3,4,4,5,5],ket:'Pernyataan L2 Hub (gejala vs akar masalah, 5 Why/Fishbone) = perilaku L3 Guide.'},
+    COM:{m:[1,1,2,2,2,3,3,4,4,5],ket:'Pernyataan L3 Hub (menyesuaikan cara penyampaian) = L2 Guide; L4 Hub (memfasilitasi diskusi) = L3 Guide.'},
+    LDS:{m:[2,2,3,3,3,3,4,4,4,5],ket:'Leadership Hub mulai dari memimpin orang: L1 Hub = L2 Guide, L2 Hub (guidance ke tim) = L3 Guide.'}};
+  var GUIDE_TGT={Staff:2,Supervisor:3,Manager:4,'Senior Manager':4,'Division Head':5,'General Manager':5};
+  function guideAda(code){ return !!GUIDE[code]; }
+  function guideKet(code){ return GUIDE[code]?GUIDE[code].ket:'Tidak ada di Competency Guide Mid Year (penyetaraan 1:1).'; }
+  function guideMap(code){ return GUIDE[code]?GUIDE[code].m:[1,1,2,2,3,3,4,4,5,5]; }
+  function guideTarget(code,level){ if(!GUIDE[code]) return null; var t=GUIDE_TGT[level]; if(t==null) t=target(code,level)||null; if(code==='PBS'&&t===5&&level==='Division Head') t=4; return t; }
+  function guideDariJawaban(code,ans){ var a=ans||[], n=0; while(n<10&&a[n]===true) n++; return n?guideMap(code)[n-1]:1; }
+  function guideDariLevel(code,lv){ if(!lv) return null; var i=Math.min(9,Math.max(0,(lv-1)*2)); return guideMap(code)[i]; }
+  function decJ(x){ if(Array.isArray(x)) return x; return String(x||'').split('').map(function(c){ return c==='1'?true:c==='0'?false:null; }); }
+  return {guideAda:guideAda,guideKet:guideKet,guideMap:guideMap,guideTarget:guideTarget,guideDariJawaban:guideDariJawaban,guideDariLevel:guideDariLevel,decJ:decJ,gantiNik:gantiNik,renameDept:renameDept,renameDivisi:renameDivisi,nonaktifkan:nonaktifkan,hapusOrang:hapusOrang,jabatanTerakhir:jabatanTerakhir,urut10:urut10,inkonsisten:inkonsisten,belumL2:belumL2,prioGap:prioGap,applyTim:applyTim,revertTim:revertTim,mgrUp:mgrUp,penilaiOf:penilaiOf,applyStruktur:applyStruktur,isBOD:isBOD,atasanOf:atasanOf,bawahan:bawahan,rantai:rantai,timSemua:timSemua,setAtasan:setAtasan,cariPos:cariPos,refId:refId,statements:statements,jebakan:jebakan,BARU5:BARU5,compsFor:compsFor,score:score,answered:answered,status:status,gapRows:gapRows,devFor:devFor,blankMini:blankMini,blankIdp:blankIdp,newTarget:newTarget,qualityGate:qualityGate,jam:jam,addMonths:addMonths,addDays:addDays,
     blankHub:blankHub,hapusPos:hapusPos,posOrang:posOrang,setActing:setActing,actingDi:actingDi,stripActing:stripActing,adaActing:adaActing,nrm:nrm,posById:posById,personOfPos:personOfPos,findPerson:findPerson,ensurePerson:ensurePerson,vacate:vacate,assign:assign,newPosId:newPosId,createPos:createPos,deptInfo:deptInfo,ensureDept:ensureDept,logH:logH,
     buildDir:buildDir,applyItem:applyItem,applyLegacyRecord:applyLegacyRecord,planSync:planSync,applySync:applySync,guessLevel:guessLevel,guessSeg:guessSeg,parseEnt:parseEnt,tcase:tcase,excluded:excluded};
 })();
@@ -4216,9 +4238,35 @@ var TM = (function(){
       L.length?L.map(function(a){ var lev=a.level||(p&&p.level)||'Staff';
         return h('details',{class:'card x asd',open:L[0]===a?true:null},h('summary',null,h('b',null,fmtTgl(a.at)),' · ',a.legacy?'Data lama (library v1)':(a.tipe==='baru'?'Karyawan baru':'Karyawan existing'),' · ',a.final?h('span',{class:'chip good'},'Final'):h('span',{class:'chip yellow'},'Self saja'),a.mgr&&a.mgr.oleh?' · penilai '+a.mgr.oleh:''),
           a.legacy?legacyTbl(a):gapTblFull(a,lev)); }):h('div',{class:'empty'},h('b',null,'Belum ada asesmen'))); }
-  function gapTblFull(a,lev){ return h('div',{class:'tblwrap'},h('table',{class:'tbl'},h('thead',null,h('tr',null,['Kompetensi','Self','Atasan','Final','Standar','Status','Bukti'].map(function(x,i){ return h('th',{class:i>=1&&i<=4?'num':null},x); }))),
-    h('tbody',null,MD.compsFor(lev,null,a.skema||'').map(function(k){ var s=a.self&&a.self.s&&a.self.s[k.code], m=a.mgr&&a.mgr.s&&a.mgr.s[k.code], f=a.final&&a.final[k.code], std=target(k.code,lev), stt=f?MD.status(f,std):'–';
-      return h('tr',null,h('td',null,k.nama),h('td',{class:'num'},s?'L'+s:'–'),h('td',{class:'num'},m?'L'+m:'–'),h('td',{class:'num'},f?h('b',null,'L'+f):'–'),h('td',{class:'num'},'L'+std),h('td',null,f?h('span',{class:'chip '+(stt==='Gap'?'bad':stt==='Fit'?'yellow':'good')},stt):'–'),h('td',null,h('div',{class:'stack',style:'gap:4px'},(a.ev||{})[k.code]?h('span',null,(a.ev||{})[k.code]):null,(a.evLink||{})[k.code]?h('a',{href:a.evLink[k.code],target:'_blank',rel:'noopener'},'Buka link bukti ↗'):null,(a.evFoto||{})[k.code]?h('img',{src:a.evFoto[k.code],class:'evthumb',alt:'Foto bukti',title:'Klik untuk memperbesar',onclick:function(){ modal('Foto bukti · '+k.nama,h('img',{src:a.evFoto[k.code],style:'max-width:100%;border-radius:12px'}),true); }}):null))); })))); }
+  function gapTblFull(a,lev){ var sk=a.skema||'', comps=MD.compsFor(lev,null,sk), q10=MD.urut10(sk), sa=MD.decJ, buka={};
+    var SA=a.self&&a.self.a||{}, MA=a.mgr&&a.mgr.a||{};
+    function yn(v){ return v===true?h('span',{class:'chip good'},'Ya'):v===false?h('span',{class:'chip bad'},'Tidak'):h('span',{class:'dim'},'–'); }
+    function guideCell(k){ if(!q10) return h('span',{class:'dim'},'–'); var f=a.final&&a.final[k.code], g=null, asal='';
+      if(f){ g=MD.guideDariLevel(k.code,f); asal='Final'; } else if(MA[k.code]){ g=MD.guideDariJawaban(k.code,sa(MA[k.code])); asal='Atasan'; } else if(SA[k.code]){ g=MD.guideDariJawaban(k.code,sa(SA[k.code])); asal='Self'; }
+      if(!MD.guideAda(k.code)) return h('span',{class:'dim',title:MD.guideKet(k.code)},'tidak di Guide');
+      var t=MD.guideTarget(k.code,lev), st=g&&t?MD.status(g,t):null;
+      return g?h('span',{class:'gd-cell',title:'Dari skor '+asal+'. '+MD.guideKet(k.code)},h('b',null,'L'+g),' ',h('small',{class:'dim'},'/ target '+t),st?h('span',{class:'chip '+(st==='Gap'?'bad':st==='Fit'?'yellow':'good'),style:'margin-left:6px'},st):null):h('span',{class:'dim'},'–'); }
+    function detail(k){ var st=MD.statements(k.code,sk), sA=sa(SA[k.code]), mA=sa(MA[k.code]), gm=MD.guideMap(k.code), ada=MD.guideAda(k.code);
+      var gS=SA[k.code]&&q10?MD.guideDariJawaban(k.code,sA):null, gM=MA[k.code]&&q10?MD.guideDariJawaban(k.code,mA):null;
+      return h('div',{class:'gd-box'},
+        h('div',{class:'row between',style:'gap:10px;flex-wrap:wrap'},h('b',null,'Jawaban per pernyataan · '+k.nama),
+          h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},gS?h('span',{class:'chip slate'},'Self → Guide L'+gS):null,gM?h('span',{class:'chip slate'},'Atasan → Guide L'+gM):null)),
+        q10?h('p',{class:'sub2',style:'margin:6px 0 8px'},ic('info'),' Penyesuaian ke Competency Guide (Mid Year): '+MD.guideKet(k.code)+' Level dihitung kumulatif: berhenti di jawaban "Tidak" pertama.'):h('p',{class:'sub2'},'Skema lama: penyetaraan ke Guide tidak tersedia.'),
+        h('table',{class:'tbl gd-tbl'},h('thead',null,h('tr',null,['No','Level Hub','Pernyataan','Self','Atasan',ada?'Setara Guide':'Guide'].map(function(x,i){ return h('th',{class:i===0||i===1||i>=3?'num':null},x); }))),
+          h('tbody',null,st.map(function(x,i){ var stop=function(arr){ for(var j=0;j<i;j++) if(arr[j]!==true) return true; return false; };
+            return h('tr',{class:(sA[i]===false||mA[i]===false)?'gd-no':null},h('td',{class:'num'},i+1),h('td',{class:'num'},x.lv?'L'+x.lv:'–'),h('td',null,x.t),
+              h('td',{class:'num'},yn(sA[i]),sA[i]===true&&stop(sA)?h('small',{class:'dim',title:'Ya setelah ada Tidak: tidak dihitung (inkonsisten)'},' *'):null),h('td',{class:'num'},yn(mA[i]),mA[i]===true&&stop(mA)?h('small',{class:'dim',title:'Ya setelah ada Tidak: tidak dihitung (inkonsisten)'},' *'):null),
+              h('td',{class:'num'},q10&&ada?'L'+gm[i]:'–')); }))),
+        h('p',{class:'sub2',style:'margin-top:6px'},'* Ya setelah ada jawaban Tidak tidak dihitung ke skor (ditandai inkonsisten).')); }
+    var tb=h('tbody',null);
+    function isi(){ tb.textContent=''; comps.forEach(function(k){ var s=a.self&&a.self.s&&a.self.s[k.code], m=a.mgr&&a.mgr.s&&a.mgr.s[k.code], f=a.final&&a.final[k.code], std=target(k.code,lev), stt=f?MD.status(f,std):'–', o=!!buka[k.code], adaJ=!!(SA[k.code]||MA[k.code]);
+      add(tb,h('tr',{class:o?'gd-open':null},h('td',null,k.nama),h('td',{class:'num'},s?'L'+s:'–'),h('td',{class:'num'},m?'L'+m:'–'),h('td',{class:'num'},f?h('b',null,'L'+f):'–'),h('td',{class:'num'},'L'+std),h('td',null,f?h('span',{class:'chip '+(stt==='Gap'?'bad':stt==='Fit'?'yellow':'good')},stt):'–'),
+        h('td',null,guideCell(k)),
+        h('td',null,h('div',{class:'stack',style:'gap:4px'},(a.ev||{})[k.code]?h('span',null,(a.ev||{})[k.code]):null,(a.evLink||{})[k.code]?h('a',{href:a.evLink[k.code],target:'_blank',rel:'noopener'},'Buka link bukti ↗'):null,(a.evFoto||{})[k.code]?h('img',{src:a.evFoto[k.code],class:'evthumb',alt:'Foto bukti',title:'Klik untuk memperbesar',onclick:function(){ modal('Foto bukti · '+k.nama,h('img',{src:a.evFoto[k.code],style:'max-width:100%;border-radius:12px'}),true); }}):null)),
+        h('td',{class:'num'},adaJ?h('button',{class:'btn ghost sm gd-buka',id:'gd-buka-'+k.code,onclick:function(){ buka[k.code]=!buka[k.code]; isi(); }},o?'Tutup':'Buka'):h('span',{class:'dim'},'–'))));
+      if(o) add(tb,h('tr',{class:'gd-row'},h('td',{colspan:'9'},detail(k)))); }); }
+    isi();
+    return h('div',{class:'tblwrap'},h('table',{class:'tbl'},h('thead',null,h('tr',null,['Kompetensi','Self','Atasan','Final','Standar','Status','Setara Guide (Mid Year)','Bukti','Detail'].map(function(x,i){ return h('th',{class:(i>=1&&i<=4)||i===8?'num':null},x); }))),tb)); }
   function legacyTbl(a){ var ks=Object.keys((a.final||(a.self&&a.self.s)||{})); return h('div',{class:'tblwrap'},h('p',{class:'sub2'},'Hasil Tools Competency versi lama (library & skala lama). Disimpan sebagai riwayat.'),h('table',{class:'tbl'},h('thead',null,h('tr',null,['Kode','Self','Atasan','Final'].map(function(x){ return h('th',null,x); }))),
     h('tbody',null,ks.map(function(c){ return h('tr',null,h('td',null,c),h('td',{class:'num'},a.self&&a.self.s?a.self.s[c]:'–'),h('td',{class:'num'},a.mgr&&a.mgr.s?a.mgr.s[c]:'–'),h('td',{class:'num'},a.final?a.final[c]:'–')); })))); }
   function nilaiSebagaiAtasan(p,per){ var a=lastAs(per); S={role:'mgr',fromTM:true,id:a&&!a.final?a.id:'AS-'+Date.now().toString(36).toUpperCase(),tipe:a?a.tipe:(per.doj&&(Date.now()-new Date(per.doj))<180*864e5?'baru':'existing'),
@@ -5715,7 +5763,7 @@ VIEWS.coach=function(){ COACH.render(); return h('div',{class:'wrap'},h('div',{i
 
 /* ===== mulai ===== */
 /* Cek versi: kalau browser/iframe (mis. SharePoint) masih memakai salinan lama dari cache, muat ulang sekali. */
-(function(){ var V='477f521c1cec'; if(location.protocol==='file:'||window.OFFLINE||V.indexOf('BUILD')>=0) return; try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(!j||!j.v||j.v===V) return; var k='chub_rl_'+j.v; if(sessionStorage.getItem(k)) return; sessionStorage.setItem(k,'1'); location.reload(); }).catch(function(){}); }catch(e){} })();
+(function(){ var V='68bd38fce867'; if(location.protocol==='file:'||window.OFFLINE||V.indexOf('BUILD')>=0) return; try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(!j||!j.v||j.v===V) return; var k='chub_rl_'+j.v; if(sessionStorage.getItem(k)) return; sessionStorage.setItem(k,'1'); location.reload(); }).catch(function(){}); }catch(e){} })();
 (function(){ render(); ST.loadCfg().then(function(){ if(G.view==='home'||G.view==='intro') render(); }); })();
 window.addEventListener('beforeunload',function(e){ if(S&&S.dirty&&!S.saved&&(G.view==='plan'||G.view==='cons')){ e.preventDefault(); e.returnValue=''; } });
 
