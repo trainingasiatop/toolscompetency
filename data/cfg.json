@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2026-12-10T07:41:12.494Z",
+ "updated": "2026-12-16T08:36:58.441Z",
  "inbox": {
   "owner": "trainingasiatop",
   "repo": "tcinbox",
@@ -45,17 +45,12 @@
   "path": "hub.json"
  },
  "lms": {
+  "on": true,
   "k": {
-   "salt": "L1Nz79N/gxrRtBGpCUL2tQ==",
-   "iv": "fmxjPK7W7GAx3ZDy",
-   "ct": "nPrfo6/qUaPXZSCTgCP139aMHvyuEXhn4u0pL5cw/9Y7FIzb6Ypa"
+   "salt": "mWw9XE51fA2XLMx7geX7zA==",
+   "iv": "tiKP5FmLOicxIHhk",
+   "ct": "EgNvU1T/vjlcvSKtXNExgC2lh6iqCtW0/tTHHTXancNW/Q+/dMUH"
   },
-  "kal": true,
-  "at": "2026-12-10T03:24:10.416Z",
-  "kt": {
-   "salt": "Y1pe2dxSEbsGOqMTxpjKgg==",
-   "iv": "GmuPTJWQ4ID7AT9+",
-   "ct": "4MnTXw9K7LtbDhIaDUTPA1NOnC5t8/PwUOl0e6GSwMxgIhfsT8QD"
-  }
+  "at": "2026-12-16T08:36:58.441Z"
  }
 }
