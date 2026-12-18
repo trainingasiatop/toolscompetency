@@ -5397,6 +5397,25 @@ function lmsUser(nama,used){ var w=lmsKata(nama); if(!w.length) return null; var
   var c=base+'ast', last=rest.length?rest[rest.length-1]:'', i=1;
   while(used[c]){ if(i<last.length){ c=base+last.slice(1,++i)+'ast'; } else { c=base+(i-last.length+1)+'ast'; i++; } }
   used[c]=1; return c; }
+/* ---- Ringkasan per orang untuk My Asiatop (ikut sinkron Peserta LMS; hanya bisa dibaca pemilik akun & admin LMS) ---- */
+function lmsHubx(D,r){ var q=(D.people||{})[String(r.nik)]||(D.people||{})[r.nik]; if(!q) return null; var out={v:1};
+  try{ var A=(q.asesmen||[]).filter(function(a){ return !a.legacy; }).sort(function(a,b){ return String(b.at||'').localeCompare(String(a.at||'')); }), a=A.filter(function(x){ return x.final; })[0]||A[0];
+    if(a){ var lev=a.level||r.level||'Staff', items=[];
+      MD.compsFor(lev,null,a.skema||'').forEach(function(k){ var sf=a.self&&a.self.s?a.self.s[k.code]:null, mg=a.mgr&&a.mgr.s?a.mgr.s[k.code]:null, fn=a.final?a.final[k.code]:null, std=target(k.code,lev), nil=+(fn||mg||sf)||0;
+        items.push({kode:k.code,nama:k.nama,jenis:k.jenis||'',target:std||0,nilai:nil,self:+sf||0,atasan:+mg||0}); });
+      out.kompetensi={status:a.final?'Final · konsensus atasan':(a.mgr&&a.mgr.s?'Dinilai atasan':'Self assessment · menunggu atasan'),periode:a.tipe==='baru'?'Asesmen karyawan baru':'Asesmen karyawan existing',updated:a.at||'',level:lev,jumlah:A.length,items:items}; } }catch(e){}
+  try{ var I=(q.idp||[]).slice().sort(function(a,b){ return String(b.at||'').localeCompare(String(a.at||'')); })[0];
+    if(I) out.idp={status:I.status||'',periode:I.periode?I.periode+' bulan':'',mulai:I.mulai||'',selesai:I.selesai||'',jumlah:(q.idp||[]).length,
+      targets:(I.targets||[]).slice(0,8).map(function(t){ var k=kam(t.code); return {kode:t.code,nama:k?k.nama:t.code,asis:+t.asis||0,tobe:+t.tobe||0,deadline:t.deadline||'',aktivitas:(t.akt||[]).filter(function(x){ return String(x.teks||'').trim(); }).length}; })}; }catch(e){}
+  try{ var T=(q.training||[]).filter(function(t){ return t.judul; }).map(function(t){ return {judul:t.judul,tgl:t.tgl||'',penyelenggara:t.penyelenggara||'',narasumber:t.narasumber||'',ket:t.nilai||'',sumber:t.sumber||''}; });
+    var seen={}; T.forEach(function(t){ seen[MD.nrm(t.judul)+'|'+String(t.tgl).slice(0,10)]=t; });
+    var S=[]; (D.trainings||[]).forEach(function(tr){ (tr.peserta||[]).forEach(function(p){ if(String(p.nik)!==String(r.nik)) return; var key=MD.nrm(tr.judul)+'|'+String(tr.tgl||'').slice(0,10);
+      if(!seen[key]){ seen[key]={judul:tr.judul,tgl:tr.tgl||'',penyelenggara:tr.penyelenggara||'',narasumber:tr.narasumber||'',ket:'',sumber:'Training Center'}; T.push(seen[key]); }
+      if(p.ikatan&&tr.ikatan&&tr.ikatan.ada) seen[key].ket='Ikatan dinas'+(tr.ikatan.bulan?' '+tr.ikatan.bulan+' bulan':'');
+      if(p.sert&&p.sert.no){ seen[key].sert=p.sert.no; S.push({no:p.sert.no,judul:tr.judul,tgl:tr.tgl||'',terbit:p.sert.at||''}); } }); });
+    T.sort(function(a,b){ return String(b.tgl).localeCompare(String(a.tgl)); }); if(T.length) out.training=T.slice(0,30); if(S.length) out.sertifikat=S; }catch(e){}
+  try{ var C=q.coach||[]; if(C.length) out.coaching={jumlah:C.length,terakhir:C.map(function(c){ return c.at||''; }).sort().pop()||''}; }catch(e){}
+  return Object.keys(out).length>1?out:null; }
 function lmsPlan(bk,D,opt){ var L=(bk.data.people||[]).slice(), rows=MD.buildDir(D).filter(function(r){ return r.nama&&String(r.nama).trim()&&!r.rk; }), byPid={};
   rows.forEach(function(r){ if(r.pid) byPid[r.pid]=r; });
   var pakai={}, hasil=[], used={};
@@ -5409,7 +5428,7 @@ function lmsPlan(bk,D,opt){ var L=(bk.data.people||[]).slice(), rows=MD.buildDir
   hasil.forEach(function(x){ var r=x.r, m=x.m, lama=m?m.username:'', u=(m&&!opt.rename&&lama)?lama:lmsUser(r.nama,used)||('user'+String(r.nik||Math.random().toString(36).slice(2,6))+'ast');
     var ats=r.ats?byPid[r.ats]:null, baruMasuk=r.doj&&(Date.now()-new Date(r.doj))<180*864e5;
     var p=m?JSON.parse(JSON.stringify(m)):{id:'ps'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),active:true,roleId:defRole,tracks:baruMasuk?['onb','lc']:r.segmen==='Sales Area'?['sdp','lc']:['lc']};
-    Object.assign(p,{nama:r.nama,username:u,nik:String(r.nik||p.nik||''),jabatan:r.judul||p.jabatan||'',departemen:r.dept||p.departemen||'',divisi:r.divisi||p.divisi||'',level:r.level||'',entitas:String(r.entitas||'').toUpperCase(),segmen:r.segmen||'',atasan:ats?(ats.nama+' · '+ats.judul):'',doj:r.doj||'',sumber:'Competency Hub',sinkron:now});
+    Object.assign(p,{nama:r.nama,username:u,nik:String(r.nik||p.nik||''),jabatan:r.judul||p.jabatan||'',departemen:r.dept||p.departemen||'',divisi:r.divisi||p.divisi||'',level:r.level||'',entitas:String(r.entitas||'').toUpperCase(),segmen:r.segmen||'',atasan:ats?(ats.nama+' · '+ats.judul):'',doj:r.doj||'',sumber:'Competency Hub',sinkron:now}); var hx=lmsHubx(D,r); if(hx) p.hubx=hx; else delete p.hubx;
     x.p=p; x.status=!m?'baru':(lama&&lama.toLowerCase()!==u)?'ganti':'update'; x.lama=lama; });
   luar.forEach(function(p){ hasil.push({p:JSON.parse(JSON.stringify(p)),m:p,status:'luar',lama:p.username}); });
   return hasil; }
@@ -5448,7 +5467,7 @@ function lmsRencana(srv,D){ var role={}, top=null; srv.forEach(function(p){ if(p
     if(!p.roleId) p.roleId=top||undefined;
     if(m&&m.active===false&&m.nonaktifOleh==='Competency Hub'){ p.active=true; delete p.nonaktifOleh; }
     if(!m){ n.baru++; out.push({p:p,s:'baru'}); return; }
-    var beda=LMS_F.some(function(f){ return String(m[f]==null?'':m[f])!==String(p[f]==null?'':p[f]); });
+    var beda=LMS_F.some(function(f){ return String(m[f]==null?'':m[f])!==String(p[f]==null?'':p[f]); })||JSON.stringify(m.hubx||null)!==JSON.stringify(p.hubx||null);
     if(beda){ if(m.active===false&&p.active) n.aktif++; else n.ubah++; out.push({p:p,s:'ubah'}); } else out.push({p:m,s:''}); });
   return {out:out,n:n,total:n.baru+n.ubah+n.nonaktif+n.aktif}; }
 function lmsTulis(cr,D,paksa){ return lmsGet(cr).then(function(g){ var R=lmsRencana(g.people,D); if(!R.total&&!paksa) return {R:R,tulis:false};
@@ -5763,7 +5782,7 @@ VIEWS.coach=function(){ COACH.render(); return h('div',{class:'wrap'},h('div',{i
 
 /* ===== mulai ===== */
 /* Cek versi: kalau browser/iframe (mis. SharePoint) masih memakai salinan lama dari cache, muat ulang sekali. */
-(function(){ var V='68bd38fce867'; if(location.protocol==='file:'||window.OFFLINE||V.indexOf('BUILD')>=0) return; try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(!j||!j.v||j.v===V) return; var k='chub_rl_'+j.v; if(sessionStorage.getItem(k)) return; sessionStorage.setItem(k,'1'); location.reload(); }).catch(function(){}); }catch(e){} })();
+(function(){ var V='d51ecf26f6e2'; if(location.protocol==='file:'||window.OFFLINE||V.indexOf('BUILD')>=0) return; try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(!j||!j.v||j.v===V) return; var k='chub_rl_'+j.v; if(sessionStorage.getItem(k)) return; sessionStorage.setItem(k,'1'); location.reload(); }).catch(function(){}); }catch(e){} })();
 (function(){ render(); ST.loadCfg().then(function(){ if(G.view==='home'||G.view==='intro') render(); }); })();
 window.addEventListener('beforeunload',function(e){ if(S&&S.dirty&&!S.saved&&(G.view==='plan'||G.view==='cons')){ e.preventDefault(); e.returnValue=''; } });
 
