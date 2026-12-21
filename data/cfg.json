@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2026-12-16T08:54:00.577Z",
+ "updated": "2026-12-21T14:41:33.366Z",
  "inbox": {
   "owner": "trainingasiatop",
   "repo": "tcinbox",
@@ -57,5 +57,12 @@
    "iv": "gIvZJkc3lU3rFG2A",
    "ct": "JVvc5poBBUhvX9QIdRhLvfAfkmGOI4gMDebk1El3uuIjN6LyNYU9"
   }
+ },
+ "pr3": {
+  "ev": "2026-1",
+  "nama": "Performance Review 2026",
+  "label": "Januari - November 2026",
+  "tgl": "",
+  "buka": true
  }
 }
