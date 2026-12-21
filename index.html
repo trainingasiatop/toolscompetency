@@ -1857,7 +1857,11 @@ var ST = (function(){
   function adminAuto(pass){ return loadCfg(true).then(function(c){ var k=c&&c.r&&c.r.admin&&c.r.admin.k; if(!k) return ""; return decWith(pass,k).catch(function(){ return ""; }); }).then(function(t){ if(t&&!ls("tc_gh_token")) ss("th_at",t); return t; }); }
   function saveAdminKey(pass,tok){ return encWith(pass,tok).then(function(k){ return saveCfg(function(C){ C.r=C.r||{}; C.r.admin=C.r.admin||{}; C.r.admin.k=k; }); }); }
   function api(o,path,opt){ opt=opt||{}; var h={"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"}; var tk=opt.tok!==undefined?opt.tok:adminTok(); if(tk) h.Authorization="Bearer "+tk; if(opt.body) h["Content-Type"]="application/json";
-    return fetch("https://api.github.com/repos/"+o.owner+"/"+o.repo+path,{method:opt.method||"GET",headers:h,body:opt.body?JSON.stringify(opt.body):undefined,cache:"no-store"}); }
+    var url="https://api.github.com/repos/"+o.owner+"/"+o.repo+path, ini={method:opt.method||"GET",headers:h,body:opt.body?JSON.stringify(opt.body):undefined,cache:"no-store"}, bisaUlang=!opt.method||opt.method==="GET";
+    /* jaringan putus sesaat ("Failed to fetch"): ulangi otomatis sampai 3x untuk permintaan baca */
+    function coba(n){ return fetch(url,ini).catch(function(e){ if(bisaUlang&&n<3) return new Promise(function(r){ setTimeout(r,800*Math.pow(2,n)); }).then(function(){ return coba(n+1); });
+        throw new Error("Koneksi ke server database terputus ("+(e&&e.message||"Failed to fetch")+"). Cek koneksi internet/Wi-Fi kantor, matikan VPN atau ekstensi pemblokir iklan bila ada, lalu tekan Coba lagi."); }); }
+    return coba(0); }
   function getFile(o,path,tok){ return api(o,"/contents/"+path+"?ref="+(o.branch||"main"),{tok:tok}).then(function(r){ if(r.status===404) return {sha:null,text:null}; if(!r.ok) throw new Error(errMsg(r.status)); return r.json().then(function(j){
       if(j.content&&j.encoding==="base64"&&j.content.length>10) return {sha:j.sha,text:fromB64utf8(j.content)};
       return api(o,"/git/blobs/"+j.sha,{tok:tok}).then(function(r2){ return r2.json(); }).then(function(b){ return {sha:j.sha,text:fromB64utf8(b.content)}; }); }); }); }
@@ -5782,10 +5786,16 @@ VIEWS.coach=function(){ COACH.render(); return h('div',{class:'wrap'},h('div',{i
 
 /* ===== mulai ===== */
 /* Cek versi: kalau browser/iframe (mis. SharePoint) masih memakai salinan lama dari cache, muat ulang sekali. */
-(function(){ var V='d51ecf26f6e2'; if(location.protocol==='file:'||window.OFFLINE||V.indexOf('BUILD')>=0) return; try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(!j||!j.v||j.v===V) return; var k='chub_rl_'+j.v; if(sessionStorage.getItem(k)) return; sessionStorage.setItem(k,'1'); location.reload(); }).catch(function(){}); }catch(e){} })();
+(function(){ var V='91fd5046ae74'; if(location.protocol==='file:'||window.OFFLINE||V.indexOf('BUILD')>=0) return; try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(!j||!j.v||j.v===V) return; var k='chub_rl_'+j.v; if(sessionStorage.getItem(k)) return; sessionStorage.setItem(k,'1'); location.reload(); }).catch(function(){}); }catch(e){} })();
 (function(){ render(); ST.loadCfg().then(function(){ if(G.view==='home'||G.view==='intro') render(); }); })();
 window.addEventListener('beforeunload',function(e){ if(S&&S.dirty&&!S.saved&&(G.view==='plan'||G.view==='cons')){ e.preventDefault(); e.returnValue=''; } });
 
+</script>
+<script>
+/* Buka langsung bagian Talent Management (dipakai My Asiatop): #/tm, #/tm/set, #/tm/db, #/tm/rek, #/tm/imp, #/tm/ring */
+(function(){ function buka(){ var m=/^#\/?tm(?:\/(\w+))?$/i.exec(location.hash||''); if(!m||typeof TM==='undefined') return; G.role='tm'; if(m[1]&&TM.state) TM.state.tab=m[1].toLowerCase(); if(TM.unlocked()) tampil('tm'); else if(typeof masuk==='function') masuk('tm'); }
+  if(document.readyState==='complete') setTimeout(buka,400); else window.addEventListener('load',function(){ setTimeout(buka,400); });
+  window.addEventListener('hashchange',buka); })();
 </script>
 </body>
 </html>
