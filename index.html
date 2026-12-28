@@ -2448,7 +2448,7 @@ function panduan(){ var bisa=!!(S&&VIEWS[G.view]&&turAda()); modal('Cara memakai
   null]; }); }
 
 /* ---------- video ---------- */
-var VID_DEF={home:'chunks:video/competency-hub.mp4:5',tna:'chunks:video/tna-2027.mp4:3',prk:'chunks:video/tutorial-pr-karyawan.mp4:4',prm:'chunks:video/tutorial-pr-user.mp4:3'};
+var VID_DEF={home:'chunks:video/competency-hub.mp4:5',tna:'chunks:video/tna-2027.mp4:3',prk:'chunks:video/tutorial-pr-karyawan-v2.mp4:4',prm:'chunks:video/tutorial-pr-user.mp4:3'};
 /* video bawaan disimpan terpotong (batas unggah), digabung di browser saat diputar */
 function videoChunks(u,judul){ var r=u.slice(7), ix=r.lastIndexOf(':'), base=r.slice(0,ix), n=+r.slice(ix+1)||1, poster=base.replace(/\.mp4$/,'.jpg');
   var v=h('video',{class:'vplayer',controls:true,preload:'none',playsinline:true,poster:poster,'data-src':base,'aria-label':judul}), dimuat=false;
@@ -6823,7 +6823,7 @@ return {siapkan:siapkanAwal,view:view,menuEmp:menuEmp,kompHub:kompHub,selesaiSoa
 
 /* ===== mulai ===== */
 /* Cek versi: kalau browser/iframe (mis. SharePoint) masih memakai salinan lama dari cache, muat ulang sekali. */
-(function(){ var V='51e87c31a6e6'; if(location.protocol==='file:'||window.OFFLINE||V.indexOf('BUILD')>=0) return;
+(function(){ var V='53058285cd69'; if(location.protocol==='file:'||window.OFFLINE||V.indexOf('BUILD')>=0) return;
   function cek(){ return fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ return j&&j.v&&j.v!==V?j.v:''; }).catch(function(){ return ''; }); }
   function muat(){ return fetch(location.pathname,{cache:'reload'}).catch(function(){}).then(function(){ location.reload(); }); }
   function bilah(){ if(document.getElementById('verBar')) return; var b=document.createElement('div'), t=document.createElement('button'); b.id='verBar'; b.setAttribute('role','status'); b.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;display:flex;gap:12px;align-items:center;background:#0A1F44;color:#fff;padding:10px 10px 10px 16px;border-radius:14px;box-shadow:0 12px 32px rgba(10,31,68,.28);font-size:14px;max-width:calc(100vw - 24px)'; b.appendChild(document.createTextNode('Ada versi baru. Simpan dulu isianmu, lalu muat ulang.')); t.type='button'; t.textContent='Muat ulang'; t.style.cssText='border:0;border-radius:10px;background:#2563FF;color:#fff;font:inherit;font-weight:700;padding:9px 14px;cursor:pointer;white-space:nowrap'; t.onclick=function(){ t.disabled=true; t.textContent='Memuat…'; muat(); }; b.appendChild(t); document.body.appendChild(b); }
