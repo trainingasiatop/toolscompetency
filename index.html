@@ -6314,7 +6314,11 @@ var JDL=['Division Head','General Manager','Regional Sales Manager'];
 function vac(j,pid){ return {nik:'',nama:'Vacant',judul:j||'',vacant:1,pid:pid||''}; }
 function isVac(o){ return !!(o&&o.vacant); }
 function namaAts(o){ return !o?'':isVac(o)?'Vacant'+(o.judul?' ('+o.judul+')':''):o.nama; }
-function judulDH(D){ return D&&D.jd||(D&&D.dh&&M.rsm(D.dh.judul)?JDL[2]:'')||ev().jd||JDL[0]; }
+/* penanda tangan ketiga yang General Manager (jabatan/level GM, atau nama yang diminta Ali) otomatis berjudul General Manager */
+var GMN=['willando thang','lutfiandry'];
+function levelDi(nik){ nik=String(nik||''); if(!nik) return ''; var d=(DIRL||[]).filter(function(x){ return String(x.nik)===nik; })[0]; if(d&&d.level) return d.level; try{ var H=ST.hub(), p=H&&H.pos.filter(function(q){ return q.holder&&String(q.holder.nik)===nik; })[0]; return p?p.level:''; }catch(e){ return ''; } }
+function isGM(o){ if(!o||o.vacant) return false; var n=MD.nrm(o.nama||''); return /general manager|\bgm\b/i.test(o.judul||'')||levelDi(o.nik)==='General Manager'||GMN.some(function(g){ return n.indexOf(g)===0; }); }
+function judulDH(D){ var gm=D&&D.dh&&isGM(D.dh); if(D&&D.jd&&!(gm&&D.jd===JDL[0])) return D.jd; return gm?JDL[1]:(D&&D.dh&&M.rsm(D.dh.judul)?JDL[2]:'')||ev().jd||JDL[0]; }
 /* gulir ke bagian yang kurang dan sorot */
 function sorot(L){ [].slice.call(document.querySelectorAll('.prsorot')).forEach(function(x){ x.classList.remove('prsorot'); }); L=[].slice.call(L).filter(Boolean); if(!L.length) return; L.forEach(function(x){ x.classList.add('prsorot'); }); var y=L[0].getBoundingClientRect().top+window.scrollY-Math.max(130,window.innerHeight*.28); window.scrollTo({top:Math.max(0,y),behavior:'smooth'}); }
 function svTeks(t){ SV.teks=t; var e=document.getElementById('prSimpan'); if(e) e.textContent=t; }
@@ -6882,7 +6886,7 @@ return {siapkan:siapkanAwal,view:view,menuEmp:menuEmp,kompHub:kompHub,selesaiSoa
 
 /* ===== mulai ===== */
 /* Cek versi: kalau browser/iframe (mis. SharePoint) masih memakai salinan lama dari cache, muat ulang sekali. */
-(function(){ var V='3182de0948e6'; if(location.protocol==='file:'||window.OFFLINE||V.indexOf('BUILD')>=0) return;
+(function(){ var V='381b1f1cc514'; if(location.protocol==='file:'||window.OFFLINE||V.indexOf('BUILD')>=0) return;
   function cek(){ return fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ return j&&j.v&&j.v!==V?j.v:''; }).catch(function(){ return ''; }); }
   function muat(){ return fetch(location.pathname,{cache:'reload'}).catch(function(){}).then(function(){ location.reload(); }); }
   function bilah(){ if(document.getElementById('verBar')) return; var b=document.createElement('div'), t=document.createElement('button'); b.id='verBar'; b.setAttribute('role','status'); b.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;display:flex;gap:12px;align-items:center;background:#0A1F44;color:#fff;padding:10px 10px 10px 16px;border-radius:14px;box-shadow:0 12px 32px rgba(10,31,68,.28);font-size:14px;max-width:calc(100vw - 24px)'; b.appendChild(document.createTextNode('Ada versi baru. Simpan dulu isianmu, lalu muat ulang.')); t.type='button'; t.textContent='Muat ulang'; t.style.cssText='border:0;border-radius:10px;background:#2563FF;color:#fff;font:inherit;font-weight:700;padding:9px 14px;cursor:pointer;white-space:nowrap'; t.onclick=function(){ t.disabled=true; t.textContent='Memuat…'; muat(); }; b.appendChild(t); document.body.appendChild(b); }
